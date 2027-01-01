@@ -1,0 +1,187 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import vm from 'node:vm';
+import ts from 'typescript';
+import {
+  isolateCounterpartyAndLabel,
+  extractDistinctBankReference,
+  matchKnownMerchant,
+} from '../lib/universal-narration-parser.ts';
+import {resolveCategoryId} from '../lib/processing/category-resolver.ts';
+import {isNseEquityAllowed} from '../lib/processing/merchant-registry.mjs';
+import {
+  pairStatementReversals,
+  reconcileEntityConsistency,
+  reconcileStatementClassifications,
+} from '../lib/processing/statement-reconciler.mjs';
+
+const require = createRequire(import.meta.url);
+
+function loadTier1Classifier() {
+  const parserExports = ts.transpileModule(
+    readFileSync(new URL('../lib/universal-narration-parser.ts', import.meta.url), 'utf8'),
+    {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true}},
+  ).outputText;
+  const parserMod = {exports: {}};
+  vm.runInNewContext(parserExports, {
+    module: parserMod,
+    exports: parserMod.exports,
+    require: (id) => (id === './transaction-intelligence.mjs' ? require('../lib/transaction-intelligence.mjs') : require(id)),
+  });
+
+  const transpiled = ts.transpileModule(
+    readFileSync(new URL('../lib/processing/tier1-classifier.ts', import.meta.url), 'utf8'),
+    {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true}},
+  ).outputText;
+  const mod = {exports: {}};
+  vm.runInNewContext(transpiled, {
+    module: mod,
+    exports: mod.exports,
+    require: (id) => {
+      if (id === '../universal-narration-parser') return parserMod.exports;
+      if (id === './category-resolver') return {resolveCategoryId};
+      return require(id);
+    },
+  });
+  return mod.exports.classifyStatementRowsTier1;
+}
+
+const classify = loadTier1Classifier();
+
+const CATS = [
+  {id: '1', name: 'Food & Dining', kind: 'expense'},
+  {id: '2', name: 'Shopping', kind: 'expense'},
+  {id: '3', name: 'Transport', kind: 'expense'},
+  {id: '4', name: 'Subscriptions', kind: 'expense'},
+  {id: '5', name: 'Software & SaaS', kind: 'expense'},
+  {id: '6', name: 'Investments', kind: 'transfer'},
+  {id: '7', name: 'Refunds & Reversals', kind: 'transfer'},
+  {id: '8', name: 'Transfers', kind: 'transfer'},
+  {id: '9', name: 'Fees & Charges', kind: 'expense'},
+  {id: '10', name: 'Taxes & Government', kind: 'expense'},
+  {id: '11', name: 'Cash & ATM', kind: 'expense'},
+  {id: '12', name: 'Other', kind: 'expense'},
+  {id: '13', name: 'Entertainment', kind: 'expense'},
+];
+
+test('pairStatementReversals handles exact reversal, partial IRCTC refund net diff, and party alignment', () => {
+  const rows = [
+    {direction: 'debit', amount: 500, rawNarration: 'UPI/DR/111222333444/HDFC SEC/HDFC/hdfcsec/01', counterparty: 'HDFC Sec', paymentRail: 'upi', category: 'Investments'},
+    {direction: 'credit', amount: 500, rawNarration: 'UPI/REV/111222333444/SEC/HDFC/hdfcsec/01', counterparty: 'Sec', paymentRail: 'upi', category: 'Refunds & Reversals'},
+    {direction: 'debit', amount: 1000, rawNarration: 'UPI/DR/222333444555/INDIAN/SBIN/bdpg2.i/01', counterparty: 'Indian', paymentRail: 'upi', category: 'Transport'},
+    {direction: 'credit', amount: 880, rawNarration: 'UPI/REF/222333444555/IRCTC/SBIN/bdpg2.i/01', counterparty: 'IRCTC / Indian Railways', paymentRail: 'upi', category: 'Refunds & Reversals'},
+    {direction: 'debit', amount: 300, rawNarration: 'UPI/DR/333444555666/MAGARI/HDFC/vyapar./01', counterparty: 'Magari', paymentRail: 'upi', category: 'Food & Dining'},
+    {direction: 'credit', amount: 300, rawNarration: 'UPI/REV/333444555666/vyapar./Reversal', counterparty: 'UPI reversal credited', paymentRail: 'upi', category: 'Refunds & Reversals'},
+  ];
+
+  const out = pairStatementReversals(rows);
+  assert.equal(out.reconciledPairs, 3);
+  assert.equal(out.exactReversals, 2);
+  assert.equal(out.partialRefunds, 1);
+
+  assert.equal(out.rows[1].counterparty, 'HDFC Sec');
+  assert.equal(out.rows[1].reconciliation.type, 'exact_reversal');
+  assert.equal(out.rows[3].counterparty, 'IRCTC / Indian Railways');
+  assert.equal(out.rows[3].reconciliation.type, 'partial_refund');
+  assert.equal(out.rows[3].reconciliation.net_amount, 120);
+  assert.equal(out.rows[5].counterparty, 'Magari');
+  assert.equal(out.rows[5].title, 'UPI Refund From Magari');
+});
+
+test('reconcileEntityConsistency aligns MAGNET and SPORTS categories across non-reversal rows', () => {
+  const rows = [
+    {direction: 'debit', counterparty: 'MAGNET C', category: 'Food & Dining', confidence: 0.9},
+    {direction: 'debit', counterparty: 'MAGNET C', category: 'Other', confidence: 0.5},
+    {direction: 'debit', counterparty: 'SPORTS G', category: 'Shopping', confidence: 0.85},
+    {direction: 'debit', counterparty: 'SPORTS G', category: 'Shopping', confidence: 0.9},
+    {direction: 'debit', counterparty: 'SPORTS G', category: 'Entertainment', confidence: 0.6},
+  ];
+  const out = reconcileEntityConsistency(rows);
+  assert.equal(out.entityCategoriesAligned, 2);
+  assert.equal(out.rows[1].category, 'Food & Dining');
+  assert.equal(out.rows[4].category, 'Shopping');
+});
+
+test('rail-label guard rewrites UPI Card Payment To and credit UPI Refund To, flags ca_review_reason', () => {
+  const rows = [
+    {direction: 'debit', amount: 250, paymentRail: 'upi', title: 'Card Payment To Sample Store', counterparty: 'Sample Store', category: 'Shopping', rawNarration: 'UPI/DR/123/SAMPLE STORE'},
+    {direction: 'credit', amount: 150, paymentRail: 'upi', title: 'UPI Refund To Sample Store', counterparty: 'Sample Store', category: 'Refunds & Reversals', rawNarration: 'UPI/REV/999888777111/SAMPLE STORE'},
+    {direction: 'debit', amount: 8500, paymentRail: 'upi', title: 'UPI Payment To Shop', counterparty: '', category: 'Other', rawNarration: 'UPI/DR/444/vyapar.123@hdfc'},
+  ];
+  const {rows: out, telemetry} = reconcileStatementClassifications(rows);
+  assert.equal(out[0].title, 'UPI Payment To Sample Store');
+  assert.equal(out[1].title, 'UPI Refund From Sample Store');
+  assert.equal(out[1].ca_review_reason, 'unmatched_reversal');
+  assert.equal(out[2].ca_review_reason, 'high_value_aggregator_only');
+  assert.equal(telemetry.rail_label_fixes, 2);
+  assert.equal(telemetry.review_flagged_rows, 2);
+});
+
+test('round-2 universal parser stems, refs, rails, and noise stripping', () => {
+  const blk = isolateCounterpartyAndLabel('BLKIFT/10012026OXY/OnscreenPayment/INTERNAL', 'debit');
+  assert.equal(blk.rail, 'internet_banking');
+  assert.ok(!/onscreenpayment|oxy/i.test(blk.transactionLabel));
+
+  const fin = isolateCounterpartyAndLabel('FIN_IFT/123456/ACCOUNT', 'debit');
+  assert.equal(fin.rail, 'internet_banking');
+
+  const bp = isolateCounterpartyAndLabel('BILLPAY/RECH/AIRTEL/99887766', 'debit');
+  assert.equal(bp.rail, 'bbps');
+  assert.ok(!/\brech\b/i.test(bp.transactionLabel));
+
+  const imps = isolateCounterpartyAndLabel('IMPS-OPM/123456789012/SAMPLE LOGISTICS', 'debit');
+  assert.equal(imps.rail, 'imps');
+  assert.ok(!/\bopm\b/i.test(imps.transactionLabel));
+
+  const lite = isolateCounterpartyAndLabel('UPI LITE/REFUND/123456789012', 'credit');
+  assert.equal(lite.rail, 'upi');
+  assert.equal(lite.transactionLabel, 'UPI Lite Refund');
+
+  assert.equal(matchKnownMerchant('IDFC FIRST BANK').display, 'IDFC First Bank');
+  assert.equal(matchKnownMerchant('HDFC SEC').display, 'HDFC Securities');
+  assert.equal(matchKnownMerchant('RAISE SE').display, 'Raise Securities');
+  assert.equal(matchKnownMerchant('TRADETRO').display, 'Tradetron');
+  assert.equal(matchKnownMerchant('HENNES N').display, 'H&M');
+  assert.equal(matchKnownMerchant('APPLE SE').display, 'Apple Media Services');
+  assert.equal(matchKnownMerchant('Bharat P pinelab').category, 'Transport');
+  assert.equal(matchKnownMerchant('INDIAN O').category, 'Transport');
+  assert.equal(matchKnownMerchant('zee5@pt ').display, 'Zee5');
+  assert.equal(matchKnownMerchant('SAMVARDHANA MOTHERSO').display, 'Samvardhana Motherson');
+
+  assert.ok(extractDistinctBankReference('BLKIFT/10012026OXY/INTERNAL'));
+  assert.ok(extractDistinctBankReference('POS-VISA/987654/RETAIL'));
+  assert.ok(extractDistinctBankReference('REF/POS-VISA/987654/RETAIL'));
+});
+
+test('nse_equity NACH gate allows credit without DIV cue while blocking NEFT credit', () => {
+  const entry = {source: 'nse_equity', match_mode: 'exact', alias_norm: 'sample corp'};
+  assert.equal(isNseEquityAllowed(entry, {direction: 'credit', payment_rail: 'nach', description: 'NACH/CR/SAMPLE CORP'}), true);
+  assert.equal(isNseEquityAllowed(entry, {direction: 'credit', payment_rail: 'neft', description: 'NEFT/CR/SAMPLE CORP/TRANSFER'}), false);
+});
+
+test('Tier 1 micro-value penny-drop vs broker residue, IndiaIdeas guard, UPI Lite refund, fees/taxes/ATM', () => {
+  const res = classify({
+    rows: [
+      {description: 'IMPS/CR/123456789012/DECFIN/VERIF', direction: 'credit', amount: 0.01},
+      {description: 'NEFT/CR/123456789012/ZERODHA/DSCNB', direction: 'credit', amount: 0.36},
+      {description: 'UPI/DR/123456789012/INDIAIDEAS/PAY', direction: 'debit', amount: 500},
+      {description: 'UPI LITE/REFUND/123456789012', direction: 'credit', amount: 150},
+      {description: 'CDSL DP CHRG Q1', direction: 'debit', amount: 25},
+      {description: 'GST CHALLAN PMT06', direction: 'debit', amount: 1000},
+      {description: 'ATM WDL 1234 MUMBAI', direction: 'debit', amount: 2000},
+    ],
+    workspaceType: 'personal',
+    categories: CATS,
+  });
+
+  assert.equal(res[0].categoryName, 'Other');
+  assert.equal(res[1].categoryName, 'Investments');
+  assert.notEqual(res[2].categoryName, 'Subscriptions');
+  assert.notEqual(res[2].categoryName, 'Software & SaaS');
+  assert.equal(res[3].categoryName, 'Refunds & Reversals');
+  assert.equal(res[4].categoryName, 'Fees & Charges');
+  assert.equal(res[5].categoryName, 'Taxes & Government');
+  assert.equal(res[6].categoryName, 'Cash & ATM');
+});

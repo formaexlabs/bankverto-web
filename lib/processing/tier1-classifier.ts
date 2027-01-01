@@ -338,13 +338,33 @@ export function classifyStatementRowsTier1(params: {
 
     if (
       row.direction === 'credit' &&
-      /\bidfy\b/i.test(combinedText)
+      /^UPI\s*LITE\s*[/|: -]*\s*REFUND\b/i.test(rawSource)
+    ) {
+      const cat = resolveForRow('Refunds & Reversals', row.direction, categories);
+      if (cat) return makeResult(cat, 'deterministic', 0.96, 'Matched UPI Lite refund credit');
+    }
+
+    if (
+      row.direction === 'credit' &&
+      (/\b(?:idfy|decfin|penny\s*drop|kyc\s*verif)/i.test(combinedText) ||
+        (row.amount != null && Number(row.amount) > 0 && Number(row.amount) <= 2 && /\b(?:verif|test|drop|imps)\b/i.test(rawSource) && !/\b(?:zerodha|mstock|mirae|fyers|raise|groww|angel|upstox|hdfc\s*sec|icici\s*direct|kotak\s*sec|dhan|5paisa|motilal|dscnb)\b/i.test(rawSource)))
     ) {
       const cat =
         resolveForRow('Other', row.direction, categories) ??
         categories.find((c) => c.name === 'Other') ??
         null;
       if (cat) return makeResult(cat, 'deterministic', 0.95, 'Matched penny-drop verification credit');
+    }
+
+    if (
+      row.direction === 'credit' &&
+      row.amount != null &&
+      Number(row.amount) > 0 &&
+      Number(row.amount) <= 2 &&
+      /\b(?:dscnb|zerodha|mstock|mirae|fyers|raise|groww|angel|upstox|hdfc\s*sec|icici\s*direct|kotak\s*sec|dhan|5paisa|motilal)\b/i.test(combinedText)
+    ) {
+      const cat = resolveForRow('Investments', row.direction, categories);
+      if (cat) return makeResult(cat, 'deterministic', 0.94, 'Matched broker DSCNB residue credit');
     }
 
     if (
@@ -359,7 +379,7 @@ export function classifyStatementRowsTier1(params: {
 
     if (
       row.direction === 'debit' &&
-      /\b(?:sms\s*(?:alert\s*)?ch(?:ar)?g|min(?:imum)?\s*bal(?:ance)?|amc\s*ch(?:ar)?g|annual\s*maintenance|debit\s*card\s*(?:fee|ch(?:ar)?g)|cheque\s*(?:return|bounce)|ecs\s*return|nach\s*return|bank\s*ch(?:ar)?g(?:es)?|service\s*ch(?:ar)?g|folio\s*ch(?:ar)?g|gst\s*on\s*ch(?:ar)?g|neft\s*ch(?:ar)?g|imps\s*ch(?:ar)?g|late\s*fee|penal\s*int)\b/i.test(
+      /\b(?:sms\s*(?:alert\s*)?ch(?:ar)?g|min(?:imum)?\s*bal(?:ance)?|amc\s*ch(?:ar)?g|annual\s*maintenance|debit\s*card\s*(?:fee|ch(?:ar)?g)|cheque\s*(?:return|bounce)|ecs\s*return|nach\s*return|bank\s*ch(?:ar)?g(?:es)?|service\s*ch(?:ar)?g|folio\s*ch(?:ar)?g|dp\s*ch(?:ar)?g|cdsl|nsdl|forex\s*markup|gst\s*on\s*ch(?:ar)?g|neft\s*ch(?:ar)?g|imps\s*ch(?:ar)?g|late\s*fee|penal\s*(?:int|ch(?:ar)?g))\b/i.test(
         combinedText,
       )
     ) {
@@ -437,9 +457,8 @@ export function classifyStatementRowsTier1(params: {
       }
     }
 
-    // 4. Universal Indian B2B & retail business suffixes (checked on isolated counterparty first, then raw,
-    // stripping QR aggregator tokens so vyapar./bharatp/mswipe./paytmqr never trigger SaaS or B2B fallback alone)
-    const aggStrippedRaw = rawSource.replace(/\b(?:vyapar|paytmqr|bharatp|bharatpe|mswipe|pinelab|pinelabs)\.?/gi, ' ');
+    // Never let bare payment gateways (IndiaIdeas/BillDesk/PayU/CCAvenue/Razorpay/Pine Labs) fall into SaaS/Subscriptions
+    const aggStrippedRaw = rawSource.replace(/\b(?:vyapar|paytmqr|bharatp|bharatpe|mswipe|pinelab|pinelabs|indiaideas|billdesk|razorpay|cashfree|easebuzz|ibkpos|ccavenue|payu|decfin|pipopay|juspay)\.?/gi, ' ');
     const b2bTarget = isolated.counterparty ? `${isolated.counterparty} ${aggStrippedRaw}` : aggStrippedRaw;
     for (const rule of B2B_SUFFIX_RULES) {
       if (rule.pattern.test(b2bTarget)) {

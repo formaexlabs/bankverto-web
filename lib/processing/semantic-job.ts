@@ -8,6 +8,7 @@ import {CANONICAL_CATEGORIES} from '../transaction-intelligence.mjs';
 import {runSemanticBatches} from './semantic-batches.mjs';
 import {classifyStatementRowsTier1} from './tier1-classifier';
 import {classifyStage8WithRegistry} from './semantic-tier-pipeline.mjs';
+import {reconcileStatementClassifications} from './statement-reconciler.mjs';
 import {
   ensureDefaultCategories,
   resolveCategoryId,
@@ -289,6 +290,28 @@ export async function processUnifiedSemanticDelivery(documentId:string,dispatchI
   if(finished.error)throw Error('semantic_dispatch_finish_failed');
   if (outcome === 'complete') {
     await assignRemainingFallbackCategories(db, documentId).catch(() => undefined);
+    // Pure, read-only statement-level reconciliation pass (aggregate telemetry only; no DB schema changes).
+    const recRes = await db
+      .from('transactions')
+      .select('id,merchant_raw,description,direction,amount,bank_reference,merchant_name,transaction_label,payment_rail,category_confidence')
+      .eq('document_id', documentId)
+      .eq('workspace_id', docWorkspaceId ?? '')
+      .limit(2000);
+    if (!recRes.error && Array.isArray(recRes.data) && recRes.data.length > 0) {
+      const {telemetry} = reconcileStatementClassifications(
+        recRes.data.map((r) => ({
+          direction: r.direction === 'credit' ? 'credit' : 'debit',
+          amount: r.amount,
+          rawNarration: r.merchant_raw ?? r.description ?? '',
+          bank_reference: r.bank_reference,
+          counterparty: r.merchant_name,
+          title: r.transaction_label,
+          paymentRail: r.payment_rail,
+          confidence: r.category_confidence,
+        })),
+      );
+      console.info('statement_reconciler_telemetry', telemetry);
+    }
   }
   if(finished.data===true&&(outcome==='continue'||outcome==='complete'))await enqueueUnifiedSemantics(documentId);
   return outcome;
