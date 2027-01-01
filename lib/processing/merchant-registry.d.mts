@@ -33,6 +33,7 @@ export function extractRegistryCandidates(row: RegistryLookupRow): {
 };
 export function directionMatches(entryDirection: string | null | undefined, txDirection: string | null | undefined): boolean;
 export function isNseEquityAllowed(entry: PublicMerchantRegistryEntry | null | undefined, row: RegistryLookupRow): boolean;
+export function isAmfiMfAllowed(entry: PublicMerchantRegistryEntry | null | undefined, row: RegistryLookupRow): boolean;
 export function selectBestRegistryMatch(
   entries: PublicMerchantRegistryEntry[],
   row: RegistryLookupRow,

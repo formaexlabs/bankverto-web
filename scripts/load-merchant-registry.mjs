@@ -19,11 +19,17 @@ function parseArgs(argv) {
   const exclude = new Set();
   const deactivate = new Set();
 
-  for (const arg of argv) {
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
     if (arg === '--apply') apply = true;
     else if (arg === '--dry-run') apply = false;
-    else if (arg.startsWith('--csv=')) csvPath = path.resolve(arg.slice('--csv='.length));
-    else if (arg.startsWith('--batch-size=')) {
+    else if (arg === '--file' && argv[i + 1]) {
+      csvPath = path.resolve(argv[++i]);
+    } else if (arg.startsWith('--file=')) {
+      csvPath = path.resolve(arg.slice('--file='.length));
+    } else if (arg.startsWith('--csv=')) {
+      csvPath = path.resolve(arg.slice('--csv='.length));
+    } else if (arg.startsWith('--batch-size=')) {
       const n = Number(arg.slice('--batch-size='.length));
       if (!Number.isInteger(n) || n < 1) throw new Error(`Invalid --batch-size: ${arg}`);
       batchSize = n;

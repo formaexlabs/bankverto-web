@@ -312,3 +312,138 @@ test('short_circuit mode preserves 9fe22532 Tier 1 -> Tier 2 -> Tier 3 short-cir
   assert.equal(diag.registry_hits, 1);
   assert.equal(diag.llm_rows, 1);
 });
+
+test('Phase 2: grounded_ai attaches nse_sme, amfi_mf, curated_nbfc_in, and curated_descriptor hints cleanly', async () => {
+  const phase2Registry = [
+    {
+      alias_norm: 'sample sme tech',
+      display_name: 'Sample SME Tech Limited',
+      match_mode: 'exact',
+      direction: 'cr',
+      country_code: 'IN',
+      region: 'APAC',
+      personal_category: 'Dividends & Returns',
+      ca_category: 'Dividends & Returns',
+      source: 'nse_sme',
+      confidence: 0.96,
+      location_count: 1,
+    },
+    {
+      alias_norm: 'inf179k01be2',
+      display_name: 'Sample Nifty 50 Index Fund',
+      match_mode: 'isin',
+      direction: 'both',
+      country_code: 'IN',
+      region: 'APAC',
+      personal_category: 'Investments',
+      ca_category: 'Investments',
+      source: 'amfi_mf',
+      confidence: 0.99,
+      location_count: 1,
+    },
+    {
+      alias_norm: 'sample bluechip fund',
+      display_name: 'Sample Bluechip Fund',
+      match_mode: 'exact',
+      direction: 'both',
+      country_code: 'IN',
+      region: 'APAC',
+      personal_category: 'Investments',
+      ca_category: 'Investments',
+      source: 'amfi_mf',
+      confidence: 0.95,
+      location_count: 1,
+    },
+    {
+      alias_norm: 'bajaj finance',
+      display_name: 'Bajaj Finance',
+      match_mode: 'exact',
+      direction: 'dr',
+      country_code: 'IN',
+      region: 'APAC',
+      personal_category: 'Shopping',
+      ca_category: 'Shopping',
+      source: 'overture_in',
+      confidence: 0.95,
+      location_count: 500,
+    },
+    {
+      alias_norm: 'bajaj finance',
+      display_name: 'Bajaj Finance',
+      match_mode: 'exact',
+      direction: 'dr',
+      country_code: 'IN',
+      region: 'APAC',
+      personal_category: 'Loans & EMIs',
+      ca_category: 'Loans & EMIs',
+      source: 'curated_nbfc_in',
+      confidence: 0.99,
+      location_count: 1,
+    },
+    {
+      alias_norm: 'tradetro',
+      display_name: 'Tradetron',
+      match_mode: 'exact',
+      direction: 'dr',
+      country_code: 'IN',
+      region: 'APAC',
+      personal_category: 'Software & SaaS',
+      ca_category: 'Software & SaaS',
+      source: 'curated_descriptor',
+      confidence: 0.99,
+      location_count: 1,
+    },
+    {
+      alias_norm: 'tradetro',
+      display_name: 'Tradetro Local',
+      match_mode: 'exact',
+      direction: 'dr',
+      country_code: 'IN',
+      region: 'APAC',
+      personal_category: 'Shopping',
+      ca_category: 'Shopping',
+      source: 'overture_in',
+      confidence: 0.85,
+      location_count: 20,
+    },
+  ];
+
+  let llmReceived = [];
+  const rows = [
+    {direction: 'credit', rawNarration: 'NACH/SAMPLE SME TECH/DIV2026', amount: 450, paymentRail: 'nach'},
+    {direction: 'credit', rawNarration: 'NEFT/CR/9988/SAMPLE SME TECH/TRANSFER', amount: 1500, paymentRail: 'neft'},
+    {direction: 'debit', rawNarration: 'UPI/DR/101/INF179K01BE2/INVEST', amount: 5000},
+    {direction: 'debit', rawNarration: 'UPI/DR/102/SAMPLE BLUECHIP FUND/SIP', amount: 2500},
+    {direction: 'debit', rawNarration: 'NEFT/DR/103/SAMPLE BLUECHIP FUND/PAYMENT', amount: 2500, paymentRail: 'neft'},
+    {direction: 'debit', rawNarration: 'UPI/DR/104/BAJAJ FINANCE/EMI', amount: 4200},
+    {direction: 'debit', rawNarration: 'UPI/DR/105/TRADETRO/PLAN', amount: 1200},
+  ];
+
+  await classifyStage8WithRegistry({
+    rows,
+    catalogue: CATALOGUE,
+    mode: 'grounded_ai',
+    registryDb: {async rpc() { return {data: phase2Registry, error: null}; }},
+    llmClassify: async (allRows) => {
+      llmReceived = allRows;
+      return allRows.map((_, i) => ({index: i, category: 'Transfers', categorySlug: 'transfers', title: 'Mock', counterparty: null, kind: 'transfer', isP2p: false, confidence: 0.8, model: 'test-llm'}));
+    },
+  });
+
+  // nse_sme allows NACH cr, blocks plain NEFT cr
+  assert.equal(llmReceived[0].ref?.[0]?.s, 'nse_sme');
+  assert.equal(llmReceived[0].ref?.[0]?.c, 'Dividends & Returns');
+  assert.equal(llmReceived[1].ref, undefined);
+
+  // amfi_mf allows INF ISIN & SIP cue, blocks plain NEFT without MF cue
+  assert.equal(llmReceived[2].ref?.[0]?.s, 'amfi_mf');
+  assert.equal(llmReceived[2].ref?.[0]?.m, 'isin');
+  assert.equal(llmReceived[3].ref?.[0]?.s, 'amfi_mf');
+  assert.equal(llmReceived[4].ref, undefined);
+
+  // curated_nbfc_in & curated_descriptor outrank overture_in
+  assert.equal(llmReceived[5].ref?.[0]?.s, 'curated_nbfc_in');
+  assert.equal(llmReceived[5].ref?.[0]?.c, 'Loans & EMIs');
+  assert.equal(llmReceived[6].ref?.[0]?.s, 'curated_descriptor');
+  assert.equal(llmReceived[6].ref?.[0]?.n, 'Tradetron');
+});
