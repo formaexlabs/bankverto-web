@@ -39,7 +39,7 @@ export function selectBestRegistryMatch(
   options?: {country?: string},
 ): PublicMerchantRegistryEntry | null;
 export function lookupMerchantRegistryBatch(
-  db: {rpc: (fn: string, args: Record<string, unknown>) => Promise<{data: unknown; error: unknown}>} | null | undefined,
+  db: {rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{data: unknown; error: unknown}>} | null | undefined,
   rows: RegistryLookupRow[],
   options?: {country?: string},
 ): Promise<Map<number, PublicMerchantRegistryEntry>>;

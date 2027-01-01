@@ -6,6 +6,8 @@ import {unifiedSemanticScopeConfigured} from '../legal-policy';
 import {createStatementWorkersAi} from './workers-ai.mjs';
 import {CANONICAL_CATEGORIES} from '../transaction-intelligence.mjs';
 import {runSemanticBatches} from './semantic-batches.mjs';
+import {classifyStatementRowsTier1} from './tier1-classifier';
+import {classifyStage8WithRegistry} from './semantic-tier-pipeline.mjs';
 import {
   ensureDefaultCategories,
   resolveCategoryId,
@@ -208,7 +210,32 @@ export async function processUnifiedSemanticDelivery(documentId:string,dispatchI
       if(r.error)throw Error('semantic_claim_failed');
       return r.data;
     },
-    classify:async rows=>provider.classifyTransactions(rows,budget,{contextual:true,catalogue:await systemCatalogue(),authorize:()=>hasSemanticConsent(db,documentId),diagnostic:event=>console.info('semantic_model_diagnostic',event),onUsage:recordSemanticNeurons}),
+    classify:async rows=>{
+      const cat=await systemCatalogue();
+      const firstRow=rows[0] as {workspaceType?:string}|undefined;
+      const wsType=firstRow?.workspaceType==='ca'?'ca':'personal';
+      const tier1Categories=cat.map(c=>({id:String(c.id),name:c.name,kind:c.kind}));
+      return classifyStage8WithRegistry({
+        rows,
+        catalogue:cat,
+        workspaceType:wsType,
+        country:'IN',
+        registryDb:createServiceAdmin(AbortSignal.timeout(5_000)),
+        registryTimeoutMs:5_000,
+        tier1Classify:(inputRows,wt)=>classifyStatementRowsTier1({
+          rows:inputRows.map(r=>({
+            description:r.rawNarration,
+            direction:r.direction,
+            amount:r.amount??null,
+            payment_rail:r.paymentRail??null,
+          })),
+          workspaceType:wt,
+          categories:tier1Categories,
+        }),
+        llmClassify:async remainingRows=>provider.classifyTransactions(remainingRows,budget,{contextual:true,catalogue:cat,authorize:()=>hasSemanticConsent(db,documentId),diagnostic:event=>console.info('semantic_model_diagnostic',event),onUsage:recordSemanticNeurons}),
+        diagnostic:event=>console.info('semantic_tier_pipeline',event),
+      });
+    },
     save:async(payload,proposals)=>{
       const r=await db.rpc('save_statement_semantic_batch',{p_document_id:documentId,p_dispatch_id:dispatchId,p_source_sha256:payload.source_sha256,p_batch_id:payload.batch_id,p_proposals:proposals});
       if(r.error){
