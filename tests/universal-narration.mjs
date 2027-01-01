@@ -229,5 +229,8 @@ console.log('PASS universal narration parser & transactionMeaning across Kotak, 
 
   assert.equal(matchKnownMerchant('SAMVARDHANA MOTHERSHIP').display, 'Samvardhana Motherson');
   assert.notEqual(matchKnownMerchant('UPI/DR/123/PRAMOD B/FDRL/bharatp/Pay to BharatPe Merchant').display, 'Bharat Petroleum');
+  assert.notEqual(matchKnownMerchant('UPI/DR/123/BHARAT P JAIN/HDFC/bharat/UPI').display, 'Bharat Petroleum');
+  assert.equal(matchKnownMerchant('UPI/DR/123/Bharat P/UTIB/pinelab/UPI').display, 'Bharat Petroleum');
+  assert.equal(matchKnownMerchant('NEFT/123/PTC INDIA/CR').category, null);
   console.log('PASS Indian brokerage, subscriptions, UPI Lite & negative merchant guardrails');
 }

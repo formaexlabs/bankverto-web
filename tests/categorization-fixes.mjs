@@ -50,6 +50,7 @@ const CATEGORIES = [
   {id: 'c-shop', name: 'Shopping', kind: 'expense'},
   {id: 'c-tran', name: 'Transport', kind: 'expense'},
   {id: 'c-util', name: 'Utilities', kind: 'expense'},
+  {id: 'c-sub', name: 'Subscriptions', kind: 'expense'},
   {id: 'c-saas', name: 'Software & SaaS', kind: 'expense'},
   {id: 'c-inv', name: 'Investments', kind: 'transfer'},
   {id: 'c-div', name: 'Dividends & Returns', kind: 'income'},
@@ -243,4 +244,34 @@ test('(f) QA Round 3: bharatp negative vs Bharat P positive, IndiaIdeas->Transfe
     direction: 'debit',
   });
   assert.equal(upiGuard.title, 'UPI Payment To Sample Merch');
+});
+
+test('(g) Pre-merge audit guards: NACH equity scoping, BillDesk merchant safety, and Bharat P Jain person name', () => {
+  // Person name "BHARAT P JAIN" must NOT match Bharat Petroleum
+  assert.notEqual(matchKnownMerchant('UPI/DR/123/BHARAT P JAIN/HDFC/bharat/UPI').display, 'Bharat Petroleum');
+  assert.notEqual(isolateCounterpartyAndLabel('UPI/DR/123/BHARAT P JAIN/HDFC/bharat/UPI', 'debit').merchantName, 'Bharat Petroleum');
+  assert.equal(isolateCounterpartyAndLabel('UPI/DR/123/Bharat P/UTIB/pinelab/UPI', 'debit').merchantName, 'Bharat Petroleum');
+
+  const rows = classifyStatementRowsTier1({
+    rows: [
+      {description: 'INB/NEFT/12345/VENDOR CO/SBIN/TRANSFER', direction: 'debit', amount: 500},
+      {description: 'NEFT/123/PTC INDIA/CR', direction: 'credit', amount: 500},
+      {description: 'NEFT/123/RAIL VIKAS NIGAM/CR', direction: 'credit', amount: 500},
+      {description: 'NEFT/123/SAMVARDHANA MOTHERSON/CR', direction: 'credit', amount: 500},
+      {description: 'NEFT/123/MOIL LTD/VENDOR', direction: 'debit', amount: 500},
+      {description: 'UPI/DR/123/SEIL FIN DIV/SBIN/upi', direction: 'debit', amount: 500},
+      {description: 'UPI/DR/102789005792/Apple Se/HDFC/billdes/APPLAMP', direction: 'debit', amount: 199},
+      {description: 'UPI/REV/102789005792/Apple Se/HDFC/billdes/Revers', direction: 'credit', amount: 199},
+      {description: 'UPI/DR/123/BHARAT P JAIN/HDFC/bharat/UPI', direction: 'debit', amount: 300},
+    ],
+    workspaceType: 'ca',
+    categories: CATEGORIES,
+  });
+
+  for (let i = 0; i <= 5; i++) {
+    assert.notEqual(rows[i].categoryName, 'Dividends & Returns', `row ${i} leaked to Dividends & Returns`);
+  }
+  assert.equal(rows[6].categoryName, 'Subscriptions');
+  assert.equal(rows[7].categoryName, 'Refunds & Reversals');
+  assert.notEqual(rows[8].categoryName, 'Transport');
 });

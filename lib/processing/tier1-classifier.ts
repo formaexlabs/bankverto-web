@@ -370,15 +370,15 @@ export function classifyStatementRowsTier1(params: {
 
     if (
       row.direction === 'credit' &&
-      /\bnach\b/i.test(combinedText) &&
+      (isolated.rail === 'nach' || /\bnach\b/i.test(combinedText)) &&
       (/\b(?:div|idv|dividend|int(?:erest)?)\b/i.test(combinedText) ||
         /\bine[a-z0-9]{9}/i.test(combinedText) ||
-        /\b(?:moil|ptc\s*india|samvardhana\s*mothers(?:h?ip|o(?:n)?)?|rail\s*vikas\s*nigam|rvnl|seil|canbank|canara\s*bank|inb\s*fin|indian\s*bank)\b/i.test(combinedText))
+        (isolated.rail === 'nach' && /\b(?:moil|ptc\s*india|samvardhana\s*mothers(?:h?ip|o(?:n)?)?|rail\s*vikas\s*nigam|rvnl)\b/i.test(combinedText)))
     ) {
       const isDiv =
         /\b(?:div|idv|dividend)\b/i.test(combinedText) ||
         /\bine[a-z0-9]{9}/i.test(combinedText) ||
-        /\b(?:moil|ptc\s*india|samvardhana\s*mothers(?:h?ip|o(?:n)?)?|rail\s*vikas\s*nigam|rvnl|seil|canbank|canara\s*bank|inb\s*fin|indian\s*bank)\b/i.test(combinedText);
+        (isolated.rail === 'nach' && /\b(?:moil|ptc\s*india|samvardhana\s*mothers(?:h?ip|o(?:n)?)?|rail\s*vikas\s*nigam|rvnl)\b/i.test(combinedText));
       const cat = resolveForRow(isDiv ? 'Dividends & Returns' : 'Interest Income', row.direction, categories);
       if (cat) return makeResult(cat, 'deterministic', 0.94, isDiv ? 'Matched NACH dividend credit' : 'Matched NACH interest credit');
     }

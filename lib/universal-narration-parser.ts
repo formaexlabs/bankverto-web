@@ -90,7 +90,7 @@ const KNOWN_BRAND_ALIASES: Array<[RegExp, string]> = [
   [/\bhdfc\s*sec(?:urities)?\b/i, 'HDFC Securities'],
   [/\btradetro(?:n)?\b/i, 'Tradetron'],
   [/\bgroww\b/i, 'Groww'],
-  [/\b(?:bpcl|bharat\s+p(?:etroleum|\b))\b/i, 'Bharat Petroleum'],
+  [/\b(?:bpcl|bharat\s+petroleum|bharat\s+p(?=\s*(?:$|[/|]|pinelab|fuel|petrol|diesel|pump|station)))\b/i, 'Bharat Petroleum'],
   [/\b(?:iocl|indian\s*o(?:il)?)\b/i, 'Indian Oil'],
   [/\b(?:h&m|hennes\s*n?)\b/i, 'H&M'],
   [/\bapple\s*se(?:rvices)?\b/i, 'Apple Media Services'],
@@ -203,7 +203,7 @@ const MERCHANT_COMPLETIONS: Array<{ pattern: RegExp; name: string; category: str
   { pattern: /\b(?:raise\.?[rp]|raise\s*se(?:c(?:urities)?)?)\b/i, name: 'Raise Securities', category: 'Investments' },
   { pattern: /\bhdfc\s*sec(?:urities)?\b/i, name: 'HDFC Securities', category: 'Investments' },
   { pattern: /\bgroww\b/i, name: 'Groww', category: 'Investments' },
-  { pattern: /\b(?:bpcl|bharat\s+p(?:etroleum|\b))\b/i, name: 'Bharat Petroleum', category: 'Transport' },
+  { pattern: /\b(?:bpcl|bharat\s+petroleum|bharat\s+p(?=\s*(?:$|[/|]|pinelab|fuel|petrol|diesel|pump|station)))\b/i, name: 'Bharat Petroleum', category: 'Transport' },
   { pattern: /\b(?:iocl|indian\s*o(?:il)?)\b/i, name: 'Indian Oil', category: 'Transport' },
   { pattern: /\b(?:h&m|hennes\s*n?)\b/i, name: 'H&M', category: 'Shopping' },
   { pattern: /\bapple\s*se(?:rvices)?\b/i, name: 'Apple Media Services', category: 'Subscriptions' },
@@ -221,13 +221,13 @@ const MERCHANT_COMPLETIONS: Array<{ pattern: RegExp; name: string; category: str
   { pattern: /\bmirae\s*asset(?:\s*capital(?:\s*markets)?)?\b/i, name: 'Mirae Asset Capital Markets', category: 'Investments' },
   { pattern: /\btradetro(?:n)?\b/i, name: 'Tradetron', category: 'Investments' },
   { pattern: /\bidfc\s*first\s*bank\b/i, name: 'IDFC First Bank', category: null },
-  { pattern: /\bsamvardhana\s*mothers(?:h?ip|o(?:n)?)?\b/i, name: 'Samvardhana Motherson', category: 'Dividends & Returns' },
-  { pattern: /\bcanbank\s*(?:fin\s*)?div\b/i, name: 'Canara Bank', category: 'Dividends & Returns' },
-  { pattern: /\binb\s*(?:fin\s*)?div\b/i, name: 'Indian Bank', category: 'Dividends & Returns' },
-  { pattern: /\bseil\s*(?:fin\s*)?div\b/i, name: 'SEIL', category: 'Dividends & Returns' },
-  { pattern: /\bmoil(?:\s*(?:ltd|limited|fin\s*div|div))?\b/i, name: 'MOIL', category: 'Dividends & Returns' },
-  { pattern: /\bptc\s*india\b/i, name: 'PTC India', category: 'Dividends & Returns' },
-  { pattern: /\b(?:rail\s*vikas\s*nigam|rvnl)\b/i, name: 'Rail Vikas Nigam', category: 'Dividends & Returns' },
+  { pattern: /\bsamvardhana\s*mothers(?:h?ip|o(?:n)?)?\b/i, name: 'Samvardhana Motherson', category: null },
+  { pattern: /\bcanbank\s*(?:fin\s*)?div\b/i, name: 'Canara Bank', category: null },
+  { pattern: /\binb\s*(?:fin\s*)?div\b/i, name: 'Indian Bank', category: null },
+  { pattern: /\bseil\s*(?:fin\s*)?div\b/i, name: 'SEIL', category: null },
+  { pattern: /\bmoil(?:\s*(?:ltd|limited|fin\s*div|div))?\b/i, name: 'MOIL', category: null },
+  { pattern: /\bptc\s*india\b/i, name: 'PTC India', category: null },
+  { pattern: /\b(?:rail\s*vikas\s*nigam|rvnl)\b/i, name: 'Rail Vikas Nigam', category: null },
   { pattern: /\bpvr\s+limi(?:t(?:ed)?)?\b/i, name: 'Pvr Limited', category: 'Entertainment' },
   { pattern: /\bcred(?:\s*club|\.club)?\b/i, name: 'CRED', category: 'Credit Card Payments' },
   { pattern: /\bgoogle\s*india\s*di\w*\b/i, name: 'Google Pay Rewards', category: 'Refunds & Reversals' },
@@ -949,7 +949,7 @@ function cleanCounterpartyPreserveSuffix(
   const hasExplicitB2bSuffix = /\b(?:pvt\.?\s*ltd|private\s+limited|limited|ltd|llp|enterprises?|traders|industries|associates|logistics|inc|corp|solutions|technologies|infotech|pharma|hospital|clinic|hardware|packaging|printers)\b/i.test(cleaned);
   if (!hasExplicitB2bSuffix) {
     const known = matchKnownMerchant(cleaned);
-    if (known.category && known.display) {
+    if (known.display && (known.category || KNOWN_BRAND_ALIASES.some(([, brandName]) => brandName === known.display))) {
       return { name: known.display, gateway };
     }
   }
