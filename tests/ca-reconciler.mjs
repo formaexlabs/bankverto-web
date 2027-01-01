@@ -102,6 +102,13 @@ test('reconcileEntityConsistency aligns MAGNET and SPORTS categories across non-
   assert.equal(out.entityCategoriesAligned, 2);
   assert.equal(out.rows[1].category, 'Food & Dining');
   assert.equal(out.rows[4].category, 'Shopping');
+
+  // Conflicting narration cues (loan/EMI vs standard purchase) must stay separate
+  const mixed = reconcileEntityConsistency([
+    {direction: 'debit', counterparty: 'Sample Bank', category: 'Loans & EMIs', confidence: 0.9, rawNarration: 'EMI DEBIT SAMPLE BANK'},
+    {direction: 'debit', counterparty: 'Sample Bank', category: 'Fees & Charges', confidence: 0.85, rawNarration: 'SMS CHRG SAMPLE BANK'},
+  ]);
+  assert.equal(mixed.entityCategoriesAligned, 0);
 });
 
 test('rail-label guard rewrites UPI Card Payment To and credit UPI Refund To, flags ca_review_reason', () => {
@@ -117,6 +124,14 @@ test('rail-label guard rewrites UPI Card Payment To and credit UPI Refund To, fl
   assert.equal(out[2].ca_review_reason, 'high_value_aggregator_only');
   assert.equal(telemetry.rail_label_fixes, 2);
   assert.equal(telemetry.review_flagged_rows, 2);
+
+  // Guard must NOT rewrite arbitrary "From" substrings like "Withdrawal From ATM"
+  const {rows: guardRows} = reconcileStatementClassifications([
+    {direction: 'debit', amount: 1000, paymentRail: 'atm', title: 'Withdrawal From ATM', counterparty: 'ATM', category: 'Cash & ATM', rawNarration: 'ATM WDL'},
+    {direction: 'debit', amount: 1000, paymentRail: 'imps', title: 'IMPS Transfer From Acme Corp', counterparty: 'Acme Corp', category: 'Transfers', rawNarration: 'IMPS/DR/123/ACME'},
+  ]);
+  assert.equal(guardRows[0].title, 'Withdrawal From ATM');
+  assert.equal(guardRows[1].title, 'IMPS Transfer To Acme Corp');
 });
 
 test('round-2 universal parser stems, refs, rails, and noise stripping', () => {
@@ -150,9 +165,17 @@ test('round-2 universal parser stems, refs, rails, and noise stripping', () => {
   assert.equal(matchKnownMerchant('zee5@pt ').display, 'Zee5');
   assert.equal(matchKnownMerchant('SAMVARDHANA MOTHERSO').display, 'Samvardhana Motherson');
 
-  assert.ok(extractDistinctBankReference('BLKIFT/10012026OXY/INTERNAL'));
+  // Date-only 8-digit BLKIFT token must NOT become a colliding bank reference
+  assert.equal(extractDistinctBankReference('BLKIFT/10012026/OnscreenPayment/INTERNAL'), null);
+  assert.equal(extractDistinctBankReference('BLKIFT/10092026OXY/INTERNAL'), '10092026OXY');
   assert.ok(extractDistinctBankReference('POS-VISA/987654/RETAIL'));
   assert.ok(extractDistinctBankReference('REF/POS-VISA/987654/RETAIL'));
+
+  // Regression checks for truncated stems & NEFT numeric skip
+  assert.equal(isolateCounterpartyAndLabel('NEFT/12345/IDFC FIRST BANK/REFUND PAYMENTS', 'credit').merchantName, 'IDFC First Bank');
+  assert.equal(isolateCounterpartyAndLabel('UPI/DR/123/Bharat P/pinelab/UPI', 'debit').merchantName, 'Bharat Petroleum');
+  assert.equal(isolateCounterpartyAndLabel('UPI/DR/123/INDIAN O/UPI', 'debit').merchantName, 'Indian Oil');
+  assert.notEqual(isolateCounterpartyAndLabel('Ecom/12345/IndiaIdeas/PINEL ABS/MUM', 'debit').merchantName, 'Pinel Abs');
 });
 
 test('nse_equity NACH gate allows credit without DIV cue while blocking NEFT credit', () => {

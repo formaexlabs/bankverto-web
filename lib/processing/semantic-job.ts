@@ -290,27 +290,62 @@ export async function processUnifiedSemanticDelivery(documentId:string,dispatchI
   if(finished.error)throw Error('semantic_dispatch_finish_failed');
   if (outcome === 'complete') {
     await assignRemainingFallbackCategories(db, documentId).catch(() => undefined);
-    // Pure, read-only statement-level reconciliation pass (aggregate telemetry only; no DB schema changes).
-    const recRes = await db
-      .from('transactions')
-      .select('id,merchant_raw,description,direction,amount,bank_reference,merchant_name,transaction_label,payment_rail,category_confidence')
-      .eq('document_id', documentId)
-      .eq('workspace_id', docWorkspaceId ?? '')
-      .limit(2000);
+    // Statement-level reconciliation pass: persists aligned category_id / merchant_name / transaction_label
+    // on non-user-curated rows while keeping reconciliation & ca_review_reason strictly internal.
+    const [categoriesForRec, recRes] = await Promise.all([
+      ensureDefaultCategories(db, docWorkspaceId),
+      db
+        .from('transactions')
+        .select('id,merchant_raw,description,direction,amount,bank_reference,merchant_name,merchant_name_source,transaction_label,payment_rail,category_id,category_source,category_confidence,reviewed_at')
+        .eq('document_id', documentId)
+        .eq('workspace_id', docWorkspaceId ?? '')
+        .limit(2000),
+    ]);
     if (!recRes.error && Array.isArray(recRes.data) && recRes.data.length > 0) {
-      const {telemetry} = reconcileStatementClassifications(
-        recRes.data.map((r) => ({
-          direction: r.direction === 'credit' ? 'credit' : 'debit',
-          amount: r.amount,
-          rawNarration: r.merchant_raw ?? r.description ?? '',
-          bank_reference: r.bank_reference,
-          counterparty: r.merchant_name,
-          title: r.transaction_label,
-          paymentRail: r.payment_rail,
-          confidence: r.category_confidence,
-        })),
-      );
-      console.info('statement_reconciler_telemetry', telemetry);
+      const catById = new Map(categoriesForRec.map((c) => [c.id, c.name]));
+      const validCatIds = new Set(categoriesForRec.map((c) => c.id));
+      const inputRows = recRes.data.map((r) => ({
+        id: r.id,
+        direction: (r.direction === 'credit' ? 'credit' : 'debit') as 'credit' | 'debit',
+        amount: r.amount,
+        rawNarration: r.merchant_raw ?? r.description ?? '',
+        bank_reference: r.bank_reference,
+        counterparty: r.merchant_name,
+        title: r.transaction_label,
+        category: r.category_id ? catById.get(r.category_id) ?? null : null,
+        paymentRail: r.payment_rail,
+        confidence: r.category_confidence,
+      }));
+      const {rows: reconciled, telemetry} = reconcileStatementClassifications(inputRows);
+      let persistedUpdates = 0;
+      for (let i = 0; i < reconciled.length; i++) {
+        const orig = recRes.data[i];
+        if (orig.reviewed_at) continue;
+        if (['manual', 'user', 'workspace_rule', 'merchant_memory'].includes(String(orig.category_source ?? ''))) continue;
+        const rec = reconciled[i];
+        const patch: Record<string, unknown> = {};
+        if (rec.title && rec.title !== orig.transaction_label) {
+          patch.transaction_label = rec.title;
+        }
+        if (
+          rec.counterparty &&
+          rec.counterparty !== orig.merchant_name &&
+          !['manual', 'merchant_memory', 'workspace_rule'].includes(String(orig.merchant_name_source ?? ''))
+        ) {
+          patch.merchant_name = rec.counterparty;
+        }
+        const origCatName = orig.category_id ? catById.get(orig.category_id) ?? null : null;
+        if (rec.category && rec.category !== origCatName) {
+          const resolvedCat = resolveCategoryId(rec.category, inputRows[i].direction, categoriesForRec);
+          if (resolvedCat) patch.category_id = resolvedCat.id;
+        }
+        if (Object.keys(patch).length > 0) {
+          const safePatch = sanitizeTransactionPatch(patch, {validCategoryIds: validCatIds});
+          const {error} = await db.from('transactions').update(safePatch).eq('id', orig.id).is('reviewed_at', null);
+          if (!error) persistedUpdates++;
+        }
+      }
+      console.info('statement_reconciler_telemetry', {...telemetry, persisted_updates: persistedUpdates});
     }
   }
   if(finished.data===true&&(outcome==='continue'||outcome==='complete'))await enqueueUnifiedSemantics(documentId);

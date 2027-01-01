@@ -853,6 +853,10 @@ function stripIndianNoise(raw: string): string {
 
 function cleanCounterpartyPreserveSuffix(rawParty: string): { name: string | null; gateway: string | null } {
   const { merchant, gateway } = unwrapGateway(rawParty);
+  // Check truncated single-letter brand stems before stripping trailing single-letter tokens.
+  if (/\bbharat\s+p$/i.test(merchant.trim())) return { name: 'Bharat Petroleum', gateway };
+  if (/\bindian\s+o$/i.test(merchant.trim())) return { name: 'Indian Oil', gateway };
+  if (/\bindian\s+r$/i.test(merchant.trim())) return { name: 'IRCTC / Indian Railways', gateway };
   let cleaned = merchant
     .replace(/[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]*/gu, ' ')
     .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, ' ')
@@ -1347,6 +1351,7 @@ function isolateCounterpartyAndLabelCore(
         (p) =>
           p &&
           !/^(?:CR|DR|INW|OUT|NEFT|RTGS|ATTN|PAY|TRF)$/i.test(p) &&
+          !/^\d{4,24}$/.test(p) &&
           !/^[A-Z]{4}0[A-Z0-9]{6}$/i.test(p) &&
           !/^(?=[A-Z0-9]*\d)[A-Z0-9]{10,24}$/i.test(p) &&
           !/^INV[- #]?\d+$/i.test(p)
@@ -1399,7 +1404,7 @@ function isolateCounterpartyAndLabelCore(
   const cardMatch = source.match(/^(?:REF\/)?(?:PCD\/\d+\/|VPS\/|IPS\/|EBA\/|CYBS(?:\s+SI)?[/|: -]+|POS[- ]?(?:VISA|MC|RUPAY)[/|: -]+|POS(?:\s+(?:DEBIT|PURCHASE))?[/|: ]+|ECOM[/|: ]+|PRCR[/|: ]+|CARD\s+PURCHASE[/|: ]+|CHECKCARD\s+\d{4}\s+)/i);
   if (cardMatch || /^(?:RZP|RAZ|RAZORPAY|PYU|PAYU|CASHFREE|BPPY|BILLDESK|CCA|CCAVENUE|PAYTM|PHONEPE|STRIPE)\s*[*:-]/i.test(source)) {
     const rawBody = cardMatch ? source.slice(cardMatch[0].length) : source;
-    const aggSkipRe = /^(?:razorpay|paytm|paytmqr|cashfree|billdesk|indiaideas|pinelab|pinelabs|mswipe|vyapar|bharatp|bharatpe|atomtechno|ccavenue|payu|phonepe|stripe|adyen|worldpay|easebuzz|ibkpos|decfin|pipopay|juspay|cybs)\.?$/i;
+    const aggSkipRe = /^(?:razorpay|paytm|paytmqr|cashfree|billdesk|indiaideas|pinelab|pinelabs|pinel\s*abs|mswipe|vyapar|bharatp|bharatpe|atomtechno|ccavenue|payu|phonepe|stripe|adyen|worldpay|easebuzz|ibkpos|decfin|pipopay|juspay|cybs)\.?$/i;
     const parts = rawBody.split(/[/|]/).map(cleanSpace).filter(Boolean);
     const candidatePart =
       parts.find((p) => !/^\d+$/.test(p) && !aggSkipRe.test(p) && !ROUTING_NOISE_RE.test(p)) ??
@@ -1469,9 +1474,12 @@ export function extractDistinctBankReference(
     return alphaUtr[1].toUpperCase();
   }
   // Safe fallback recovery for BLKIFT / POS-VISA / REF/POS-VISA / ECOM / NACH trace/batch refs
+  // Skip date-only 8-digit tokens (DDMMYYYY / YYYYMMDD) so distinct same-day transfers do not collide.
   const blkBatch = raw.match(/^(?:BLKIFT|FIN[_\s-]*IFT|IFT)[/|: -]+([A-Z0-9]{6,20})/i);
   if (blkBatch && /\d/.test(blkBatch[1])) {
-    return blkBatch[1].toUpperCase();
+    const tok = blkBatch[1].toUpperCase();
+    const isDateOnly = /^(?:(?:0[1-9]|[12]\d|3[01])(?:0[1-9]|1[0-2])(?:19|20)\d{2}|(?:19|20)\d{2}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01]))$/.test(tok);
+    if (!isDateOnly) return tok;
   }
   const posTrace = raw.match(/^(?:REF\/)?(?:POS[- ]?(?:VISA|MC|RUPAY)|ECOM)[/|: -]+(\d{6,20})/i);
   if (posTrace) {
