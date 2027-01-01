@@ -75,6 +75,14 @@ test('(a) BLKIFT never matches Blinkit and parses as internal bank transfer', ()
   });
   assert.equal(res.categoryName, 'Transfers');
   assert.notEqual(res.categoryName, 'Refunds & Reversals');
+
+  const [debitRes] = classifyStatementRowsTier1({
+    rows: [{description: 'BLKIFT/10012026/INTERNAL', direction: 'debit', amount: 1000}],
+    workspaceType: 'personal',
+    categories: CATEGORIES,
+  });
+  assert.equal(debitRes.paymentRail, 'internet_banking');
+  assert.equal(debitRes.categoryName, 'Transfers');
 });
 
 test('(b) POS-VISA, REF/POS-VISA, IFT, FIN_IFT, and BILLPAY rails parse cleanly', () => {
@@ -85,6 +93,19 @@ test('(b) POS-VISA, REF/POS-VISA, IFT, FIN_IFT, and BILLPAY rails parse cleanly'
   const refPos = isolateCounterpartyAndLabel('REF/POS-VISA/123456/SAMPLE RETAIL MUM', 'credit');
   assert.equal(refPos.rail, 'card');
   assert.match(refPos.transactionLabel, /^Card Refund From /);
+
+  const [refPosRes, plainPosRes] = classifyStatementRowsTier1({
+    rows: [
+      {description: 'REF/POS-VISA/123456/SAMPLE RETAIL', direction: 'credit', amount: 500},
+      {description: 'POS-VISA/123456/SAMPLE RETAIL', direction: 'debit', amount: 500},
+    ],
+    workspaceType: 'personal',
+    categories: CATEGORIES,
+  });
+  assert.equal(refPosRes.paymentRail, 'card');
+  assert.equal(refPosRes.categoryName, 'Refunds & Reversals');
+  assert.equal(plainPosRes.paymentRail, 'card');
+  assert.notEqual(plainPosRes.categoryName, 'Refunds & Reversals');
 
   const ift = isolateCounterpartyAndLabel('IFT/999000111/OWN ACCOUNT', 'debit');
   assert.equal(ift.rail, 'internet_banking');

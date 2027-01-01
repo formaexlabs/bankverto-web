@@ -329,9 +329,8 @@ export function classifyStatementRowsTier1(params: {
     }
 
     if (
-      row.direction === 'credit' &&
-      /^(?:BLKIFT|IFT)[/|: -]/i.test(rawSource) &&
-      !/\b(?:REV|REF|REVERSAL|REFUND)\b/i.test(rawSource)
+      (row.direction === 'credit' && /^(?:BLKIFT|IFT)[/|: -]/i.test(rawSource) && !/\b(?:REV|REF|REVERSAL|REFUND)\b/i.test(rawSource)) ||
+      (row.direction === 'debit' && /^(?:BLKIFT|IFT)[/|: -]/i.test(rawSource) && !/\b(?:REV|REF|REVERSAL|REFUND)\b/i.test(rawSource))
     ) {
       const cat = resolveForRow('Transfers', row.direction, categories);
       if (cat) return makeResult(cat, 'deterministic', 0.92, 'Matched internal bank funds transfer');
@@ -415,8 +414,8 @@ export function classifyStatementRowsTier1(params: {
     }
 
     if (
-      /\b(?:refund|reversal|chargeback|cashback)\b/i.test(combinedText) &&
-      row.direction === 'credit'
+      row.direction === 'credit' &&
+      (/^REF\/POS[- ]?VISA\b/i.test(rawSource) || /\b(?:refund|reversal|chargeback|cashback)\b/i.test(combinedText))
     ) {
       const cat = resolveForRow('Refunds & Reversals', row.direction, categories);
       if (cat) return makeResult(cat, 'deterministic', 0.9, 'Matched refund / reversal credit');
