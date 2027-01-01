@@ -208,3 +208,51 @@ test('Tier 1 micro-value penny-drop vs broker residue, IndiaIdeas guard, UPI Lit
   assert.equal(res[5].categoryName, 'Taxes & Government');
   assert.equal(res[6].categoryName, 'Cash & ATM');
 });
+
+test('QA Round 3: space-split POS-VISA CANCELLED pairing, UPI/CREDIT ADJUSTMENT naming, Pvr Limi, FIN_IFT rail, UPI label guard', () => {
+  // Space-split 6+6 digit card trace code recovery
+  assert.equal(extractDistinctBankReference('POS-VISA/626214 466990/SAMPLE STORE-CANCELLED'), '626214466990');
+  assert.equal(extractDistinctBankReference('POS-VISA/626214466990/SAMPLE STORE'), '626214466990');
+
+  const rows = [
+    // Space-split POS-VISA debit & CANCELLED reversal
+    {direction: 'debit', amount: 1200, rawNarration: 'POS-VISA/626214 466990/SAMPLE STORE', counterparty: 'Sample Store', paymentRail: 'card', category: 'Shopping', title: 'Card Payment To Sample Store'},
+    {direction: 'credit', amount: 1200, rawNarration: 'POS-VISA/626214 466990/SAMPLE STORE-CANCELLED', counterparty: 'Card Merchant', paymentRail: 'card', category: 'Refunds & Reversals', title: 'Card Refund From Card Merchant'},
+    // UPI/CREDIT ADJUSTMENT paired by UTR
+    {direction: 'debit', amount: 450, rawNarration: 'UPI/DR/444555666777/ALPHA MART/HDFC/alpha/UPI', counterparty: 'Alpha Mart', paymentRail: 'upi', category: 'Groceries', title: 'UPI Payment To Alpha Mart'},
+    {direction: 'credit', amount: 450, rawNarration: 'UPI/CREDIT ADJUSTMENT/444555666777/HDFC/ADJ', counterparty: 'UPI Credit Adjustment', paymentRail: 'upi', category: 'Refunds & Reversals', title: 'UPI Credit Adjustment'},
+    // Magari Vyapar. reversal
+    {direction: 'debit', amount: 300, rawNarration: 'UPI/DR/555666777888/MAGARI/HDFC/vyapar./01', counterparty: 'Magari', paymentRail: 'upi', category: 'Food & Dining', title: 'UPI Payment To Magari'},
+    {direction: 'credit', amount: 300, rawNarration: 'UPI/REV/555666777888/MAGARI/Vyapar./Reversal', counterparty: 'UPI reversal credited', paymentRail: 'upi', category: 'Refunds & Reversals', title: 'UPI reversal credited'},
+    // Pvr Limi -> Pvr Limited alignment
+    {direction: 'debit', amount: 600, rawNarration: 'UPI/DR/666777888999/PVR LIMI/UTIB/pvr/UPI', counterparty: 'Pvr Limi', paymentRail: 'upi', category: 'Entertainment', title: 'UPI Payment To Pvr Limi'},
+    {direction: 'credit', amount: 600, rawNarration: 'UPI/REV/666777888999/PVR LIMITED/UTIB/pvr/REV', counterparty: 'Pvr Limited', paymentRail: 'upi', category: 'Refunds & Reversals', title: 'UPI Refund From Pvr Limited'},
+    // UPI rail with "Card Payment To" label -> must rewrite to "UPI Payment To" and count rail_label_fixes
+    {direction: 'debit', amount: 250, rawNarration: 'UPI/DR/777888999000/DEMO MERCH/AIRP/demo/Pay Via Razorpay', counterparty: 'Demo Merch', paymentRail: 'upi', category: 'Shopping', title: 'Card Payment To Demo Merch'},
+    // FIN_IFT row that arrived with rail='other' -> normalized to internet_banking
+    {direction: 'debit', amount: 5000, rawNarration: 'FIN_IFT/123456/ACCOUNT', counterparty: 'Internal Account', paymentRail: 'other', category: 'Transfers', title: 'Internal Bank Transfer To Internal Account'},
+  ];
+
+  const {rows: out, telemetry} = reconcileStatementClassifications(rows);
+
+  assert.equal(telemetry.reconciled_pairs, 4);
+  assert.equal(telemetry.exact_reversals, 4);
+  assert.ok(telemetry.rail_label_fixes >= 2);
+
+  assert.equal(out[1].reconciliation.type, 'exact_reversal');
+  assert.equal(out[1].counterparty, 'Sample Store');
+  assert.equal(out[1].title, 'Card Refund From Sample Store');
+
+  assert.equal(out[3].reconciliation.type, 'exact_reversal');
+  assert.equal(out[3].counterparty, 'Alpha Mart');
+  assert.equal(out[3].title, 'UPI Credit Adjustment From Alpha Mart');
+
+  assert.equal(out[5].counterparty, 'Magari');
+  assert.equal(out[5].title, 'UPI Refund From Magari');
+
+  assert.equal(out[6].counterparty, 'Pvr Limited');
+  assert.equal(out[7].counterparty, 'Pvr Limited');
+
+  assert.equal(out[8].title, 'UPI Payment To Demo Merch');
+  assert.equal(out[9].paymentRail, 'internet_banking');
+});

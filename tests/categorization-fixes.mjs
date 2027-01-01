@@ -177,3 +177,70 @@ test('(e) NACH dividend, IDfy, FIN_IFT EMI, QR aggregators, and Indian/SaaS bran
   assert.equal(matchKnownMerchant('BLUE DAR EXPRESS').display, 'Blue Dart');
   assert.equal(matchKnownMerchant('GOOGLE CLOUD').category, 'Software & SaaS');
 });
+
+test('(f) QA Round 3: bharatp negative vs Bharat P positive, IndiaIdeas->Transfers, UPI label guard, NACH equities, FIN_IFT rail', () => {
+  // 1. bharatp / bharatpe must NOT match Bharat Petroleum, while Bharat P STILL matches
+  assert.notEqual(matchKnownMerchant('UPI/DR/123/SPORTS G/YESB/bharatp/Pay To').display, 'Bharat Petroleum');
+  assert.notEqual(matchKnownMerchant('UPI/DR/123/PRAMOD B/FDRL/bharatp/Pay to BharatPe Merchant').display, 'Bharat Petroleum');
+  assert.equal(matchKnownMerchant('UPI/DR/123/Bharat P/UTIB/pinelab/UPI').display, 'Bharat Petroleum');
+  assert.equal(matchKnownMerchant('UPI/DR/123/Bharat P/UTIB/pinelab/UPI').category, 'Transport');
+
+  const [bharatpRes, bharatPetRes, indiaIdeasRes, finIftDebit, finIftCredit, nachSeil, nachCanbank, nachInb, nachMoil, nachPtc, nachSamv] = classifyStatementRowsTier1({
+    rows: [
+      {description: 'UPI/DR/123/SPORTS G/YESB/bharatp/Pay To', direction: 'debit', amount: 300},
+      {description: 'UPI/DR/123/Bharat P/UTIB/pinelab/UPI', direction: 'debit', amount: 1200},
+      {description: 'Ecom/12345/IndiaIdeas/PINEL ABS/', direction: 'debit', amount: 500},
+      {description: 'FIN_IFT/123456/ACCOUNT', direction: 'debit', amount: 1000},
+      {description: 'FIN_IFT/123457/ACCOUNT', direction: 'credit', amount: 1000},
+      {description: 'NACH/CR/SEIL FIN DIV/24-25', direction: 'credit', amount: 150},
+      {description: 'NACH/CR/CANBANK DIV/2025', direction: 'credit', amount: 220},
+      {description: 'NACH/CR/INB FIN DIV/2025', direction: 'credit', amount: 180},
+      {description: 'NACH/CR/MOIL/2025', direction: 'credit', amount: 90},
+      {description: 'NACH/CR/PTC INDIA/2025', direction: 'credit', amount: 110},
+      {description: 'NACH/CR/SAMVARDHANA MOTHERSO/2025', direction: 'credit', amount: 75},
+    ],
+    workspaceType: 'ca',
+    categories: CATEGORIES,
+  });
+
+  assert.notEqual(bharatpRes.categoryName, 'Transport');
+  assert.equal(bharatpRes.merchantName, 'Sports G');
+  assert.equal(bharatPetRes.categoryName, 'Transport');
+  assert.equal(bharatPetRes.merchantName, 'Bharat Petroleum');
+
+  // 2. IndiaIdeas + PINEL ABS preserves IndiaIdeas (BillDesk Gateway) and routes to Transfers
+  assert.equal(indiaIdeasRes.merchantName, 'IndiaIdeas (BillDesk Gateway)');
+  assert.equal(indiaIdeasRes.categoryName, 'Transfers');
+  assert.notEqual(indiaIdeasRes.categoryName, 'Subscriptions');
+  assert.notEqual(indiaIdeasRes.categoryName, 'Business Purchases');
+
+  // 4. FIN_IFT always maps to internet_banking & Transfers
+  assert.equal(finIftDebit.paymentRail, 'internet_banking');
+  assert.equal(finIftDebit.categoryName, 'Transfers');
+  assert.equal(finIftCredit.paymentRail, 'internet_banking');
+  assert.equal(finIftCredit.categoryName, 'Transfers');
+
+  // 4. NACH corporate dividends map to Dividends & Returns with clean names
+  assert.equal(nachSeil.categoryName, 'Dividends & Returns');
+  assert.equal(nachSeil.merchantName, 'SEIL');
+  assert.equal(nachCanbank.categoryName, 'Dividends & Returns');
+  assert.equal(nachCanbank.merchantName, 'Canara Bank');
+  assert.equal(nachInb.categoryName, 'Dividends & Returns');
+  assert.equal(nachInb.merchantName, 'Indian Bank');
+  assert.equal(nachMoil.categoryName, 'Dividends & Returns');
+  assert.equal(nachMoil.merchantName, 'MOIL');
+  assert.equal(nachPtc.categoryName, 'Dividends & Returns');
+  assert.equal(nachPtc.merchantName, 'PTC India');
+  assert.equal(nachSamv.categoryName, 'Dividends & Returns');
+  assert.equal(nachSamv.merchantName, 'Samvardhana Motherson');
+  assert.ok(!/mothership/i.test(nachSamv.merchantName ?? ''));
+
+  // 3. UPI rail "Card Payment To" guard in transactionMeaning
+  const upiGuard = transactionMeaning({
+    merchant_raw: 'UPI/DR/123456789012/SAMPLE MERCH/AIRP/merchant/Pay Via Razorpay',
+    transaction_label: 'Card Payment To Sample Merch',
+    payment_rail: 'upi',
+    direction: 'debit',
+  });
+  assert.equal(upiGuard.title, 'UPI Payment To Sample Merch');
+});

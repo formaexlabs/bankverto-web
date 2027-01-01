@@ -190,5 +190,44 @@ console.log('PASS universal narration parser & transactionMeaning across Kotak, 
   assert.equal(matchKnownMerchant('UPI/DR/123456789012/PINEAPPLE JUICE/Snack').category, null);
   assert.equal(matchKnownMerchant('INTERNAL TRANSFER TO SAVINGS').category, null);
   assert.equal(matchKnownMerchant('NACH/UNKNOWN CORP/123456').category, null);
+
+  // QA Round 3: FIN_IFT rail, NACH dividend title, UPI Credit Adjustment, BharatPe vs Bharat Petroleum, IRCTC casing
+  const finIft = parseUniversalNarration('FIN_IFT/123456/ACCOUNT', 'debit');
+  assert.equal(finIft?.rail, 'internet_banking');
+  assert.equal(finIft?.railLabel, 'Online banking');
+
+  const nachDivMeaning = transactionMeaning({
+    merchant_raw: 'NACH/CR/SEIL FIN DIV/24-25',
+    direction: 'credit',
+    payment_rail: 'nach',
+  });
+  assert.equal(nachDivMeaning.title, 'NACH Dividend Credit From SEIL');
+  assert.ok(!/NACH credit received/i.test(nachDivMeaning.title));
+
+  const magariRev = transactionMeaning({
+    merchant_raw: 'UPI/REV/555666777888/MAGARI/Vyapar./Reversal',
+    transaction_label: 'UPI Refund From Magari',
+    direction: 'credit',
+    payment_rail: 'upi',
+  });
+  assert.equal(magariRev.title, 'UPI Refund From Magari');
+
+  const adjMeaning = transactionMeaning({
+    merchant_raw: 'UPI/CREDIT ADJUSTMENT/444555666777/HDFC/ADJ',
+    direction: 'credit',
+    payment_rail: 'upi',
+  });
+  assert.equal(adjMeaning.title, 'UPI Credit Adjustment');
+
+  const irctcLabel = transactionMeaning({
+    merchant_raw: 'UPI/DR/123456789012/IRCTC/SBIN/bdpg2.i/UPI',
+    transaction_label: 'UPI Payment To Irctc',
+    direction: 'debit',
+    payment_rail: 'upi',
+  });
+  assert.equal(irctcLabel.title, 'UPI Payment To IRCTC');
+
+  assert.equal(matchKnownMerchant('SAMVARDHANA MOTHERSHIP').display, 'Samvardhana Motherson');
+  assert.notEqual(matchKnownMerchant('UPI/DR/123/PRAMOD B/FDRL/bharatp/Pay to BharatPe Merchant').display, 'Bharat Petroleum');
   console.log('PASS Indian brokerage, subscriptions, UPI Lite & negative merchant guardrails');
 }

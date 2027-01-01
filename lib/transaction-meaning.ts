@@ -197,6 +197,12 @@ function upiMeaning(row:TransactionMeaningInput,source:string,saved:string){
     (actionFields.some(field=>/^CRADJ$/i.test(field))&&!incoming)||
     (actionFields.some(field=>/^DRADJ$/i.test(field))&&!outgoing);
   if(conflict||failedUpi.test(narration)||(!incoming&&!outgoing))return {title:directionTitle,conflict,payee:null};
+  if(/^UPI(?:AB|AR)?[/|: -]+CREDIT\s+ADJUSTMENT\b/i.test(source)){
+    if(/^UPI Credit Adjustment From \S+/i.test(saved) && !/\b(?:Adjustment|Reversal|Refund|Counterparty)\b$/i.test(saved)){
+      return {title:saved,conflict:false,payee:null};
+    }
+    return {title:'UPI Credit Adjustment',conflict:false,payee:null};
+  }
   const reversal=actionFields.some(field=>reversalField.test(field))||/^UPI reversal (?:credited|debited)$/i.test(saved);
   const refundMatch=actionFields.map(field=>field.match(refundField)).find(Boolean);
   const refund=Boolean(refundMatch)||/^UPI refund (?:received|sent)$/i.test(saved);
@@ -220,7 +226,16 @@ function upiMeaning(row:TransactionMeaningInput,source:string,saved:string){
   const savedPayee=normalized(row.merchant_name);
   const payee=[row.merchant_name_incomplete?'':savedPayee,refundMatch?.[3]||explicitPayment?.[2],refundParty,parsed?.payee||'',parsed?.hasHandle||parsed?.purpose?'':structuredParty]
     .map(normalized).find(usableUpiName)||null;
-  if(reversal)return {title:incoming?'UPI reversal credited':'UPI reversal debited',conflict:false,payee:null};
+  if(reversal){
+    // Preserve an already-aligned specific refund / credit-adjustment label (e.g. from pairStatementReversals).
+    if(/^UPI (?:Refund|Credit Adjustment) From \S+/i.test(saved) && !/\b(?:Adjustment|Reversal|Refund|Counterparty)\b$/i.test(saved)){
+      return {title:saved,conflict:false,payee:null};
+    }
+    if(/^UPI(?:AB|AR)?[/|: -]+CREDIT\s+ADJUSTMENT\b/i.test(source)){
+      return {title:'UPI Credit Adjustment',conflict:false,payee:null};
+    }
+    return {title:incoming?'UPI reversal credited':'UPI reversal debited',conflict:false,payee:null};
+  }
   // Keep a specific saved purpose, such as a utility bill paid through UPI.
   if(!refund&&saved&&saved!==source&&!upiGenericLabel.test(saved))return null;
   const title=refund?(incoming?'UPI refund received':'UPI refund sent')
@@ -354,8 +369,8 @@ export function transactionMeaning(row:TransactionMeaningInput, lens: WorkspaceL
   const aiDisplay=!preferSaved&&!cancelled&&!conflict&&!isAdjustment&&!upi?.conflict
     && row.category_source==='ai' && (!meaning||genericEvent)
     ?specificSaved:null;
-  const isKotakSpecific = /^(?:ATL|ATW|PCD)\//i.test(source)
-    || /^(?:I\.?B\.?\s*TRF\s*TO\s*CARD|SentIMPS|Recd:IMPS|IB:|O\/W\s*RTN:|(?:BY|TO)\s+CLG\s+INST|CHQ\s+PAID|NACH-\d+-(?:CR|DR)-|UPI[_/-]?(?:CRADJ|DRADJ))/i.test(source)
+  const isKotakSpecific = /^(?:ATL|ATW|PCD|BLKIFT|FIN[_\s-]*IFT|IFT)\//i.test(source)
+    || /^(?:I\.?B\.?\s*TRF\s*TO\s*CARD|SentIMPS|Recd:IMPS|IB:|O\/W\s*RTN:|(?:BY|TO)\s+CLG\s+INST|CHQ\s+PAID|NACH(?:-\d+-(?:CR|DR)-|[/|: ])|UPI[_/-]?(?:CRADJ|DRADJ))/i.test(source)
     || /^(?:NEFT\s+[A-Z0-9]{10,22}\s+[A-Z .]{3,50}\s+[A-Z]{4}0)/i.test(source)
     || /\b(?:ORIG\s+CO\s+NAME:|CO\s+ENTRY\s+DESCR:|SVWZ\+|\/ORDP\/|\/BENM\/|\/REMI\/)/i.test(source)
     || /^(?:ZELLE\s+(?:PAYMENT\s+|TRANSFER\s+)?(?:FROM|TO)|FEDNOW|RTP|FEDWIRE|FASTER\s+PAYMENTS?|DIRECT\s+DEBIT|STANDING\s+ORDER|CHAPS|BACS|SEPA\s+|LASTSCHRIFT|ÜBERWEISUNG|UEBERWEISUNG|VIREMENT(?:\s+SEPA)?|PR[ÉE]L[ÈE]VEMENT|ADEUDO\s+DIRECTO|BONIFICO|INTERAC\s+E-TRANSFER|OSKO\s+PAYMENT|BPAY\s+PAYMENT|PAYNOW|DUITNOW|PIX|SPEI|UAEFTS|WPS|SADAD|CHECKCARD\s+\d{4})/i.test(source);
@@ -376,6 +391,16 @@ export function transactionMeaning(row:TransactionMeaningInput, lens: WorkspaceL
     meaning||(!cancelled&&!conflict&&merchantMeaning)||
     (!cancelled&&!conflict&&saved&&cleanSavedLabel(saved))||
     universal?.title||fallback;
+  // Rail-vs-label guard on the rendered title: never show "Card Payment To" on UPI rail.
+  const effectiveRail=(row.payment_rail||universal?.rail||'').toLowerCase();
+  if((effectiveRail==='upi'||upiPrefix.test(source)) && /^Card Payment To\b/i.test(title)){
+    title=title.replace(/^Card Payment To\b/i,'UPI Payment To');
+  } else if((effectiveRail==='upi'||upiPrefix.test(source)) && /^Card Refund From\b/i.test(title)){
+    title=title.replace(/^Card Refund From\b/i,'UPI Refund From');
+  }
+  if(/\bIrctc\b/.test(title)){
+    title=title.replace(/\bIrctc\b/g,'IRCTC');
+  }
   // Preserve who the UPI payment was to/from alongside a specific AI purpose.
   // A handle-derived hint is deliberately parenthesized, not asserted as a legal name.
   const party=parseUpiNarration(source);

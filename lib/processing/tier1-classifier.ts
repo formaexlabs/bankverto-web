@@ -310,7 +310,8 @@ export function classifyStatementRowsTier1(params: {
 
     if (
       row.direction === 'credit' &&
-      /^UPI(?:AB|AR)?[/|:-]+(?:REV|REF)\b/i.test(rawSource)
+      (/^UPI(?:AB|AR)?[/|:-]+(?:REV|REF)\b/i.test(rawSource) ||
+        /^UPI(?:AB|AR)?[/|: -]+CREDIT\s+ADJUSTMENT\b/i.test(rawSource))
     ) {
       const cat = resolveForRow('Refunds & Reversals', row.direction, categories);
       if (cat) return makeResult(cat, 'deterministic', 0.96, 'Matched UPI reversal / refund credit');
@@ -329,8 +330,8 @@ export function classifyStatementRowsTier1(params: {
     }
 
     if (
-      (row.direction === 'credit' && /^(?:BLKIFT|IFT)[/|: -]/i.test(rawSource) && !/\b(?:REV|REF|REVERSAL|REFUND)\b/i.test(rawSource)) ||
-      (row.direction === 'debit' && /^(?:BLKIFT|IFT)[/|: -]/i.test(rawSource) && !/\b(?:REV|REF|REVERSAL|REFUND)\b/i.test(rawSource))
+      /^(?:BLKIFT|FIN[_\s-]*IFT|IFT)[/|: -]/i.test(rawSource) &&
+      !/\b(?:REV|REF|REVERSAL|REFUND)\b/i.test(rawSource)
     ) {
       const cat = resolveForRow('Transfers', row.direction, categories);
       if (cat) return makeResult(cat, 'deterministic', 0.92, 'Matched internal bank funds transfer');
@@ -370,9 +371,14 @@ export function classifyStatementRowsTier1(params: {
     if (
       row.direction === 'credit' &&
       /\bnach\b/i.test(combinedText) &&
-      (/\b(?:div|idv|dividend|int(?:erest)?)\b/i.test(combinedText) || /\bine[a-z0-9]{9}/i.test(combinedText))
+      (/\b(?:div|idv|dividend|int(?:erest)?)\b/i.test(combinedText) ||
+        /\bine[a-z0-9]{9}/i.test(combinedText) ||
+        /\b(?:moil|ptc\s*india|samvardhana\s*mothers(?:h?ip|o(?:n)?)?|rail\s*vikas\s*nigam|rvnl|seil|canbank|canara\s*bank|inb\s*fin|indian\s*bank)\b/i.test(combinedText))
     ) {
-      const isDiv = /\b(?:div|idv|dividend)\b/i.test(combinedText) || /\bine[a-z0-9]{9}/i.test(combinedText);
+      const isDiv =
+        /\b(?:div|idv|dividend)\b/i.test(combinedText) ||
+        /\bine[a-z0-9]{9}/i.test(combinedText) ||
+        /\b(?:moil|ptc\s*india|samvardhana\s*mothers(?:h?ip|o(?:n)?)?|rail\s*vikas\s*nigam|rvnl|seil|canbank|canara\s*bank|inb\s*fin|indian\s*bank)\b/i.test(combinedText);
       const cat = resolveForRow(isDiv ? 'Dividends & Returns' : 'Interest Income', row.direction, categories);
       if (cat) return makeResult(cat, 'deterministic', 0.94, isDiv ? 'Matched NACH dividend credit' : 'Matched NACH interest credit');
     }
@@ -439,6 +445,15 @@ export function classifyStatementRowsTier1(params: {
     ) {
       const cat = resolveForRow('Refunds & Reversals', row.direction, categories);
       if (cat) return makeResult(cat, 'deterministic', 0.9, 'Matched refund / reversal credit');
+    }
+
+    // Gateway-only IndiaIdeas/BillDesk rows (no underlying merchant/biller) route to Transfers (not Subscriptions or Business Purchases)
+    if (
+      isolated.counterparty === 'IndiaIdeas (BillDesk Gateway)' ||
+      isolated.counterparty === 'BillDesk'
+    ) {
+      const cat = resolveForRow('Transfers', row.direction, categories);
+      if (cat) return makeResult(cat, 'deterministic', 0.88, 'Matched gateway-only BillDesk/IndiaIdeas transfer');
     }
 
     // 3. Known consumer / SaaS / utility / investment brands

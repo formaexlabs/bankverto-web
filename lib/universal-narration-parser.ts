@@ -90,7 +90,7 @@ const KNOWN_BRAND_ALIASES: Array<[RegExp, string]> = [
   [/\bhdfc\s*sec(?:urities)?\b/i, 'HDFC Securities'],
   [/\btradetro(?:n)?\b/i, 'Tradetron'],
   [/\bgroww\b/i, 'Groww'],
-  [/\b(?:bpcl|bharat\s*p(?:etroleum)?)\b/i, 'Bharat Petroleum'],
+  [/\b(?:bpcl|bharat\s+p(?:etroleum|\b))\b/i, 'Bharat Petroleum'],
   [/\b(?:iocl|indian\s*o(?:il)?)\b/i, 'Indian Oil'],
   [/\b(?:h&m|hennes\s*n?)\b/i, 'H&M'],
   [/\bapple\s*se(?:rvices)?\b/i, 'Apple Media Services'],
@@ -102,10 +102,15 @@ const KNOWN_BRAND_ALIASES: Array<[RegExp, string]> = [
   [/\btrae\b/i, 'Trae AI'],
   [/\blovable\b/i, 'Lovable'],
   [/\bgoogle\s*cloud\b/i, 'Google Cloud'],
-  [/\bsamvardhana\s*motherso(?:n)?\b/i, 'Samvardhana Motherson'],
+  [/\bsamvardhana\s*mothers(?:h?ip|o(?:n)?)?\b/i, 'Samvardhana Motherson'],
   [/\bcanbank\b/i, 'Canara Bank'],
   [/\binb\s*(?:fin\s*)?div\b/i, 'Indian Bank'],
   [/\bseil\s*(?:fin\s*)?div\b/i, 'SEIL'],
+  [/\bmoil(?:\s*(?:ltd|limited|fin\s*div|div))?\b/i, 'MOIL'],
+  [/\bptc\s*india\b/i, 'PTC India'],
+  [/\b(?:rail\s*vikas\s*nigam|rvnl)\b/i, 'Rail Vikas Nigam'],
+  [/\bpvr\s+limi(?:t(?:ed)?)?\b/i, 'Pvr Limited'],
+  [/\bindiaideas\b/i, 'IndiaIdeas (BillDesk Gateway)'],
   [/\bcred(?:\s*club|\.club)?\b/i, 'CRED'],
   [/\bairtel(?:\s*(?:prepaid|postpaid|payments|broadband|xstream))?\b/i, 'Airtel'],
   [/\b(?:jio\s*prepaid|jiofiber|jiomart|air\s*fiber|jio)\b/i, 'Jio'],
@@ -198,7 +203,7 @@ const MERCHANT_COMPLETIONS: Array<{ pattern: RegExp; name: string; category: str
   { pattern: /\b(?:raise\.?[rp]|raise\s*se(?:c(?:urities)?)?)\b/i, name: 'Raise Securities', category: 'Investments' },
   { pattern: /\bhdfc\s*sec(?:urities)?\b/i, name: 'HDFC Securities', category: 'Investments' },
   { pattern: /\bgroww\b/i, name: 'Groww', category: 'Investments' },
-  { pattern: /\b(?:bpcl|bharat\s*p(?:etroleum)?)\b/i, name: 'Bharat Petroleum', category: 'Transport' },
+  { pattern: /\b(?:bpcl|bharat\s+p(?:etroleum|\b))\b/i, name: 'Bharat Petroleum', category: 'Transport' },
   { pattern: /\b(?:iocl|indian\s*o(?:il)?)\b/i, name: 'Indian Oil', category: 'Transport' },
   { pattern: /\b(?:h&m|hennes\s*n?)\b/i, name: 'H&M', category: 'Shopping' },
   { pattern: /\bapple\s*se(?:rvices)?\b/i, name: 'Apple Media Services', category: 'Subscriptions' },
@@ -216,7 +221,14 @@ const MERCHANT_COMPLETIONS: Array<{ pattern: RegExp; name: string; category: str
   { pattern: /\bmirae\s*asset(?:\s*capital(?:\s*markets)?)?\b/i, name: 'Mirae Asset Capital Markets', category: 'Investments' },
   { pattern: /\btradetro(?:n)?\b/i, name: 'Tradetron', category: 'Investments' },
   { pattern: /\bidfc\s*first\s*bank\b/i, name: 'IDFC First Bank', category: null },
-  { pattern: /\bsamvardhana\s*motherso(?:n)?\b/i, name: 'Samvardhana Motherson', category: null },
+  { pattern: /\bsamvardhana\s*mothers(?:h?ip|o(?:n)?)?\b/i, name: 'Samvardhana Motherson', category: 'Dividends & Returns' },
+  { pattern: /\bcanbank\s*(?:fin\s*)?div\b/i, name: 'Canara Bank', category: 'Dividends & Returns' },
+  { pattern: /\binb\s*(?:fin\s*)?div\b/i, name: 'Indian Bank', category: 'Dividends & Returns' },
+  { pattern: /\bseil\s*(?:fin\s*)?div\b/i, name: 'SEIL', category: 'Dividends & Returns' },
+  { pattern: /\bmoil(?:\s*(?:ltd|limited|fin\s*div|div))?\b/i, name: 'MOIL', category: 'Dividends & Returns' },
+  { pattern: /\bptc\s*india\b/i, name: 'PTC India', category: 'Dividends & Returns' },
+  { pattern: /\b(?:rail\s*vikas\s*nigam|rvnl)\b/i, name: 'Rail Vikas Nigam', category: 'Dividends & Returns' },
+  { pattern: /\bpvr\s+limi(?:t(?:ed)?)?\b/i, name: 'Pvr Limited', category: 'Entertainment' },
   { pattern: /\bcred(?:\s*club|\.club)?\b/i, name: 'CRED', category: 'Credit Card Payments' },
   { pattern: /\bgoogle\s*india\s*di\w*\b/i, name: 'Google Pay Rewards', category: 'Refunds & Reversals' },
   { pattern: /\b(?:google\s*play|googleplay)\b/i, name: 'Google Play', category: 'Subscriptions' },
@@ -573,6 +585,31 @@ export function parseUniversalNarration(
     };
   }
 
+  // 2d-2. BLKIFT / FIN_IFT / IFT Internal Bank Transfers
+  if (/^(?:BLKIFT|FIN[_\s-]*IFT|IFT)[/|: -]/i.test(strippedTransferWrapper)) {
+    const body = strippedTransferWrapper.replace(/^(?:BLKIFT|FIN[_\s-]*IFT|IFT)[/|: -]+/i, '');
+    const parts = body
+      .split(/[/|]+/)
+      .map(cleanSpace)
+      .filter((p) => p && !/^\d{6,18}$/.test(p) && !/^\d+OXY$/i.test(p) && !/^OnscreenPayment$/i.test(p) && !ROUTING_NOISE_RE.test(p));
+    const emiLoan = /emi\s*debit/i.test(source);
+    const party = emiLoan ? 'Loan Account (EMI Adjustment)' : parts[0] ? toSmartTitleCase(parts[0]) : 'Internal Account';
+    return {
+      title: emiLoan
+        ? 'Loan EMI Adjustment'
+        : direction === 'credit'
+          ? `Internal Bank Transfer From ${party}`
+          : `Internal Bank Transfer To ${party}`,
+      counterparty: party,
+      rail: 'internet_banking',
+      railLabel: 'Online banking',
+      gateway: null,
+      category: emiLoan ? 'Loans & EMIs' : 'Transfers',
+      reference: body.match(/\b(\d+OXY)\b/i)?.[1]?.toUpperCase() ?? source.match(/\b(?=[A-Z0-9]*\d)[A-Z0-9]{10,24}\b/i)?.[0] ?? null,
+      needsReview: false,
+    };
+  }
+
   // 2e. Kotak IB: Internet Banking & NACH / ACH Mandates
   const ib = source.match(/^IB:(.+?)(?:\s+(?:MWFA|KKBKH)[A-Z0-9-]+)?$/i);
   if (ib) {
@@ -615,18 +652,22 @@ export function parseUniversalNarration(
     };
   }
 
-  const nach = source.match(/^(?:NACH|ECS|ACH)[-/](?:\d+[-/])?(CR|DR)[-/]([^-/]+)(?:[-/]([^-/]+))?/i);
+  const nach = source.match(/^(?:NACH|ECS|ACH)(?:\s+(CR|DR|D|C))?[-/|: ]+(?:\d+[-/])?(?:(CR|DR|D|C)[-/|: ]+)?([^/|]+)(?:[/|]([^/|]+))?/i);
   if (nach) {
-    const { display, category } = matchKnownMerchant(nach[2]);
-    const cat = category ?? inferCategoryFromPurpose(`${nach[2]} ${nach[3] ?? ''}`, direction);
+    const dirToken = (nach[1] || nach[2] || '').toUpperCase();
+    const isNachCredit = direction === 'credit' || dirToken === 'CR' || dirToken === 'C';
+    const rawParty = cleanSpace(nach[3]).replace(/-\d{5,}$/, '');
+    const { display, category } = matchKnownMerchant(rawParty);
+    const isDividend = isNachCredit && (/\b(?:DIV|IDV|FIN\s*DIV|INT\s*DIV|INTERIM|FINAL\s*DIV|DIVIDEND)\b/i.test(source) || /\bINE[A-Z0-9]{9}/i.test(source));
+    const cat = isDividend ? 'Dividends & Returns' : category ?? inferCategoryFromPurpose(`${rawParty} ${nach[4] ?? ''}`, direction);
     return {
-      title: nach[1].toUpperCase() === 'CR' ? `NACH Credit — ${display}` : `NACH Auto-Debit — ${display}`,
+      title: isDividend ? `NACH Dividend Credit From ${display}` : isNachCredit ? `NACH Credit — ${display}` : `NACH Auto-Debit — ${display}`,
       counterparty: display,
       rail: 'nach',
       railLabel: 'NACH',
       gateway: null,
       category: cat,
-      reference: null,
+      reference: source.match(/\b(?=[A-Z0-9]*\d)[A-Z0-9]{10,24}\b/i)?.[0] ?? null,
       needsReview: !cat,
     };
   }
@@ -851,7 +892,10 @@ function stripIndianNoise(raw: string): string {
   );
 }
 
-function cleanCounterpartyPreserveSuffix(rawParty: string): { name: string | null; gateway: string | null } {
+function cleanCounterpartyPreserveSuffix(
+  rawParty: string,
+  opts?: { preserveTrailingInitial?: boolean },
+): { name: string | null; gateway: string | null } {
   const { merchant, gateway } = unwrapGateway(rawParty);
   // Check truncated single-letter brand stems before stripping trailing single-letter tokens.
   if (/\bbharat\s+p$/i.test(merchant.trim())) return { name: 'Bharat Petroleum', gateway };
@@ -871,8 +915,11 @@ function cleanCounterpartyPreserveSuffix(rawParty: string): { name: string | nul
     .replace(/\beducatio$/i, 'Education')
     .replace(/\bhomeopa$/i, 'Homeopathy')
     .replace(/\bhealth\s+sol$/i, 'Health Solutions')
-    .replace(/\bdairy\s+far$/i, 'Dairy Farm')
-    .replace(/\s+[A-Z]$/i, '')
+    .replace(/\bdairy\s+far$/i, 'Dairy Farm');
+  if (!opts?.preserveTrailingInitial) {
+    cleaned = cleaned.replace(/\s+[A-Z]$/i, '');
+  }
+  cleaned = cleaned
     .replace(/^[-*:/.,\s]+|[-*:/.,\s]+$/g, '')
     .replace(/\s+/g, ' ')
     .trim();
@@ -1228,6 +1275,18 @@ function isolateCounterpartyAndLabelCore(
     const tokens = (body.includes('/') ? body.split('/') : body.includes('|') ? body.split('|') : body.includes(':') ? body.split(':') : body.split('-'))
       .map(cleanSpace)
       .filter(Boolean);
+    const rrnEarly = tokens.find((t) => /^\d{10,18}$/.test(t)) ?? refMatch;
+    if (/^UPI(?:AB|AR)?[/|: -]+CREDIT\s+ADJUSTMENT\b/i.test(strippedWrapper)) {
+      return {
+        merchantName: 'UPI Credit Adjustment',
+        transactionLabel: 'UPI Credit Adjustment',
+        rail: 'upi',
+        gateway: null,
+        reference: rrnEarly,
+        isP2pCandidate: false,
+        isInternalTransfer: false,
+      };
+    }
     const isUpiReversal = /^UPI(?:AB|AR)?[/|:-]+(?:REV|REF)\b/i.test(strippedWrapper) || /\b(?:REV|REF|REVERSAL|REFUND)\b/i.test(tokens.slice(0, 2).join(' '));
     const filtered = tokens.filter(
       (t) =>
@@ -1239,6 +1298,9 @@ function isolateCounterpartyAndLabelCore(
     const textTokens = filtered.filter((t) => !/^\d{6,18}$/.test(t) && !/^\d{1,2}:\d{2}(?::\d{2})?$/.test(t) && !/^UPI[- :]?\d+$/i.test(t));
 
     const qrAggRe = /^(?:vyapar|paytmqr|bharatp|bharatpe|mswipe|pinelab|pinelabs|atomtechno|razorpay|cashfree|easebuzz|ibkpos|billdesk|indiaideas|ccavenue|payu|decfin|pipopay|juspay)\.?$/i;
+    const hasMerchantAggCue =
+      tokens.some((t) => /^(?:paytm|paytmqr|bharatp|bharatpe|vyapar)\.?$/i.test(t)) ||
+      /\b(?:paytm|paytmqr|bharatp|bharatpe|vyapar)\b/i.test(source);
     const handleToken = textTokens.find((t) => t.includes('@'));
     const nonHandleTokens = textTokens.filter((t) => !t.includes('@') && !isLikelyGenericUpiRemark(t) && !qrAggRe.test(t));
     const primaryToken = nonHandleTokens[0] ?? '';
@@ -1246,13 +1308,13 @@ function isolateCounterpartyAndLabelCore(
     let resolvedName: string | null = null;
     let resolvedGateway: string | null = null;
     if (primaryToken) {
-      const cleaned = cleanCounterpartyPreserveSuffix(primaryToken);
+      const cleaned = cleanCounterpartyPreserveSuffix(primaryToken, { preserveTrailingInitial: hasMerchantAggCue });
       resolvedName = cleaned.name;
       resolvedGateway = cleaned.gateway;
     }
     if (!resolvedName && nonHandleTokens.length > 1) {
       for (let i = 1; i < nonHandleTokens.length; i++) {
-        const cleaned = cleanCounterpartyPreserveSuffix(nonHandleTokens[i]);
+        const cleaned = cleanCounterpartyPreserveSuffix(nonHandleTokens[i], { preserveTrailingInitial: hasMerchantAggCue });
         if (cleaned.name) {
           resolvedName = cleaned.name;
           resolvedGateway = cleaned.gateway;
@@ -1404,21 +1466,34 @@ function isolateCounterpartyAndLabelCore(
   const cardMatch = source.match(/^(?:REF\/)?(?:PCD\/\d+\/|VPS\/|IPS\/|EBA\/|CYBS(?:\s+SI)?[/|: -]+|POS[- ]?(?:VISA|MC|RUPAY)[/|: -]+|POS(?:\s+(?:DEBIT|PURCHASE))?[/|: ]+|ECOM[/|: ]+|PRCR[/|: ]+|CARD\s+PURCHASE[/|: ]+|CHECKCARD\s+\d{4}\s+)/i);
   if (cardMatch || /^(?:RZP|RAZ|RAZORPAY|PYU|PAYU|CASHFREE|BPPY|BILLDESK|CCA|CCAVENUE|PAYTM|PHONEPE|STRIPE)\s*[*:-]/i.test(source)) {
     const rawBody = cardMatch ? source.slice(cardMatch[0].length) : source;
+    const collapsedBody = rawBody.replace(/\b(\d{6})\s+(\d{6})\b/g, '$1$2');
     const aggSkipRe = /^(?:razorpay|paytm|paytmqr|cashfree|billdesk|indiaideas|pinelab|pinelabs|pinel\s*abs|mswipe|vyapar|bharatp|bharatpe|atomtechno|ccavenue|payu|phonepe|stripe|adyen|worldpay|easebuzz|ibkpos|decfin|pipopay|juspay|cybs)\.?$/i;
     const parts = rawBody.split(/[/|]/).map(cleanSpace).filter(Boolean);
-    const candidatePart =
-      parts.find((p) => !/^\d+$/.test(p) && !aggSkipRe.test(p) && !ROUTING_NOISE_RE.test(p)) ??
-      parts[0] ??
-      '';
-    const { name, gateway } = cleanCounterpartyPreserveSuffix(candidatePart.replace(/-CANCELLED$/i, '').trim());
-    const merchant = name || 'Card Merchant';
+    const nonAggParts = parts.filter((p) => !/^\d+$/.test(p) && !/^\d{6}\s+\d{6}$/.test(p) && !aggSkipRe.test(p) && !ROUTING_NOISE_RE.test(p));
+    let merchant: string;
+    let gateway: string | null = null;
+    if (nonAggParts.length > 0) {
+      const cleaned = cleanCounterpartyPreserveSuffix(nonAggParts[0].replace(/-CANCELLED$/i, '').trim());
+      merchant = cleaned.name || 'Card Merchant';
+      gateway = cleaned.gateway;
+    } else if (parts.some((p) => /^indiaideas\.?$/i.test(p))) {
+      merchant = 'IndiaIdeas (BillDesk Gateway)';
+      gateway = 'BillDesk';
+    } else if (parts.some((p) => /^billdesk\.?$/i.test(p))) {
+      merchant = 'BillDesk';
+      gateway = 'BillDesk';
+    } else {
+      const cleaned = cleanCounterpartyPreserveSuffix((parts[0] ?? '').replace(/-CANCELLED$/i, '').trim());
+      merchant = cleaned.name || 'Card Merchant';
+      gateway = cleaned.gateway;
+    }
     const isCardCredit = isCredit || isRefPos;
     return {
       merchantName: merchant,
       transactionLabel: isCardCredit ? `Card Refund From ${merchant}` : `Card Payment To ${merchant}`,
       rail: 'card',
       gateway,
-      reference: refMatch ?? rawBody.match(/\b(\d{6,18})\b/)?.[1] ?? null,
+      reference: collapsedBody.match(/\b(\d{12})\b/)?.[1] ?? refMatch ?? collapsedBody.match(/\b(\d{6,18})\b/)?.[1] ?? null,
       isP2pCandidate: false,
       isInternalTransfer: false,
     };
@@ -1454,7 +1529,7 @@ export function extractDistinctBankReference(
   const direct = (explicitRef ?? '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
   if (direct.length >= 6 && /\d/.test(direct)) return direct;
 
-  const raw = cleanSpace(text);
+  const raw = cleanSpace(text).replace(/\b(\d{6})\s+(\d{6})\b/g, '$1$2');
   if (!raw) return null;
 
   const labeled = raw.match(REFERENCE_LABEL_RE);

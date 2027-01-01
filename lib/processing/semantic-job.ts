@@ -327,6 +327,9 @@ export async function processUnifiedSemanticDelivery(documentId:string,dispatchI
         if (rec.title && rec.title !== orig.transaction_label) {
           patch.transaction_label = rec.title;
         }
+        if (rec.paymentRail && rec.paymentRail !== orig.payment_rail) {
+          patch.payment_rail = rec.paymentRail;
+        }
         if (
           rec.counterparty &&
           rec.counterparty !== orig.merchant_name &&
