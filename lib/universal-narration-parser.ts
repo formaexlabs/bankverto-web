@@ -65,12 +65,73 @@ const IFSC_BANKS: Record<string, string> = {
   SVCB: 'SVC Bank', NKGS: 'NKGSB Bank', APMC: 'Cooperative Bank',
 };
 
+const SCRUB_IFSC_CODES = new Set([
+  'BARB', 'HDFC', 'ICIC', 'AIRP', 'UTIB', 'YESB', 'KKBK', 'STCB', 'PPIW',
+  'SBIN', 'UBIN', 'FDRL', 'IDFB', 'RATN', 'HSBC', 'SBIP', 'PUNB', 'CNRB',
+  'SRCB', 'INDB', 'MAHB', 'DNSB', 'SURY', 'NSPB',
+]);
+
 const BANK_SHORTCODES = new Set([
   ...Object.keys(IFSC_BANKS),
+  ...SCRUB_IFSC_CODES,
   'SBI', 'HDFC', 'ICICI', 'AXIS', 'KOTAK', 'PNB', 'BOB', 'UBI', 'UBOI', 'IDFC', 'YES', 'YESBANK',
   'INDUS', 'INDUSIND', 'FEDERAL', 'CANARA', 'AIRP', 'JIOPAY', 'PAYTM', 'OKAXIS', 'OKICICI', 'OKSBI',
   'OKHDFCBANK', 'YBL', 'IBL', 'AXL', 'UPI', 'BHIM',
 ]);
+
+function collapseSplitIfscToken(token: string): string {
+  const m = token.trim().match(/^([A-Za-z]{1,3})\s+([A-Za-z]{1,3})$/);
+  if (m) {
+    const joined = (m[1] + m[2]).toUpperCase();
+    if (joined.length === 4 && (SCRUB_IFSC_CODES.has(joined) || BANK_SHORTCODES.has(joined))) {
+      return joined;
+    }
+  }
+  return token;
+}
+
+function stripTrailingSplitOrUnsplitIfsc(tokens: string[]): string[] {
+  const out = [...tokens];
+  while (out.length > 1) {
+    const last = out[out.length - 1];
+    if (SCRUB_IFSC_CODES.has(last.toUpperCase()) || BANK_SHORTCODES.has(last.toUpperCase())) {
+      out.pop();
+      continue;
+    }
+    if (out.length >= 3) {
+      const prev = out[out.length - 2];
+      if (/^[A-Za-z]{1,3}$/.test(prev) && /^[A-Za-z]{1,3}$/.test(last)) {
+        const joined = (prev + last).toUpperCase();
+        if (joined.length === 4 && SCRUB_IFSC_CODES.has(joined)) {
+          out.pop();
+          out.pop();
+          continue;
+        }
+      }
+    }
+    break;
+  }
+  return out;
+}
+
+function cleanNachDividendParty(raw: string, isNachCredit: boolean, isDividend: boolean): string {
+  const pre = cleanSpace(raw).replace(/-\d{5,}$/, '');
+  if (isNachCredit) {
+    if (/\bashok\s*leyltd\b/i.test(pre)) return 'Ashok Leyland';
+    if (/\bseil\b/i.test(pre) && isDividend) return 'SEIL';
+    if (/\bcanbank\b/i.test(pre) && isDividend) return 'Canara Bank';
+    if (/\binb\b/i.test(pre) && isDividend) return 'Indian Bank';
+    if (isDividend && /^jsl\b/i.test(pre)) return 'Jindal Stainless';
+  }
+  return pre
+    .replace(/\b(?:FIN\s+DIV(?:\s+\d{2,4})*|INT\s+DIV(?:\s+\d{2,4})*|DIV\s+\d{2,4}|IDV\d*)\b/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const NACH_PRESERVED_NAMES = new Set(['Ashok Leyland', 'Jindal Stainless', 'SEIL', 'Canara Bank', 'Indian Bank']);
+
+const ISSUER_BANK_PREFIX_RE = /^(?:rbl\s*bank|rblbank|axis\s*bank|axisbank|icici\s*bank|icicibank|hdfc\s*bank|hdfcbank|sbi\s*card|kotak\s*bank|indusind\s*bank)(?:\s+(?:ltd|limited))?$/i;
 
 const KNOWN_BRAND_ALIASES: Array<[RegExp, string]> = [
   [/\bswiggy\s*instamart\b/i, 'Swiggy Instamart'],
@@ -95,7 +156,7 @@ const KNOWN_BRAND_ALIASES: Array<[RegExp, string]> = [
   [/\b(?:h&m|hennes\s*n?)\b/i, 'H&M'],
   [/\bapple\s*se(?:rvices)?\b/i, 'Apple Media Services'],
   [/\b(?:bdpg2\.?i|indian\s*r(?:ailways)?)\b/i, 'IRCTC / Indian Railways'],
-  [/\bgpayrec\b/i, 'Google Play / Services'],
+  [/\bgpayrec\b/i, 'Google Play'],
   [/\bzee5\b/i, 'Zee5'],
   [/\b(?:idfy|decfin)\b/i, 'Verification (Penny Drop)'],
   [/\bblue\s*dar(?:t)?\b/i, 'Blue Dart'],
@@ -193,6 +254,10 @@ const MERCHANT_COMPLETIONS: Array<{ pattern: RegExp; name: string; category: str
   { pattern: /\binnovist\b/i, name: 'Innovist', category: 'Shopping' },
   { pattern: /\bmeesho\b/i, name: 'Meesho', category: 'Shopping' },
   { pattern: /\bflipkart\b/i, name: 'Flipkart', category: 'Shopping' },
+  { pattern: /\bamazon\s*pay\s*balance\b/i, name: 'Amazon Pay Balance', category: 'Transfers' },
+  { pattern: /\bmobikwik\b/i, name: 'MobiKwik Wallet', category: 'Transfers' },
+  { pattern: /\bpaytm\s*wallet\b/i, name: 'Paytm Wallet', category: 'Transfers' },
+  { pattern: /\bphonepe\s*wallet\b/i, name: 'PhonePe Wallet', category: 'Transfers' },
   { pattern: /\bamazon(?:\s*pay|\s*india|\s*mktp)?\b/i, name: 'Amazon', category: 'Shopping' },
   { pattern: /\beureka\s*forbes\b/i, name: 'Eureka Forbes', category: 'Home & Maintenance' },
   { pattern: /\bnavneet\s*junior\b/i, name: 'Navneet Junior College', category: 'Education' },
@@ -208,7 +273,7 @@ const MERCHANT_COMPLETIONS: Array<{ pattern: RegExp; name: string; category: str
   { pattern: /\b(?:h&m|hennes\s*n?)\b/i, name: 'H&M', category: 'Shopping' },
   { pattern: /\bapple\s*se(?:rvices)?\b/i, name: 'Apple Media Services', category: 'Subscriptions' },
   { pattern: /\b(?:bdpg2\.?i|indian\s*r(?:ailways)?)\b/i, name: 'IRCTC / Indian Railways', category: 'Transport' },
-  { pattern: /\bgpayrec\b/i, name: 'Google Play / Services', category: 'Subscriptions' },
+  { pattern: /\bgpayrec\b/i, name: 'Google Play', category: 'Subscriptions' },
   { pattern: /\bzee5\b/i, name: 'Zee5', category: 'Subscriptions' },
   { pattern: /\b(?:idfy|decfin)\b/i, name: 'Verification (Penny Drop)', category: 'Other' },
   { pattern: /\bblue\s*dar(?:t)?\b/i, name: 'Blue Dart', category: 'Business Purchases' },
@@ -453,26 +518,39 @@ export function parseUniversalNarration(
   // 2b. Universal UPI
   if (/^UPI(?:AB|AR)?[/|-]/i.test(strippedTransferWrapper)) {
     const body = strippedTransferWrapper.replace(/^UPI(?:AB|AR)?[/|-]/i, '');
-    const tokens = (body.includes('/') ? body.split('/') : body.split('-')).map(cleanSpace).filter(Boolean);
+    const tokens = (body.includes('/') ? body.split('/') : body.split('-'))
+      .map(cleanSpace)
+      .filter(Boolean)
+      .map(collapseSplitIfscToken);
     const filtered = tokens.filter(
       (t) =>
         !/^(?:DR|CR|DEBIT|CREDIT|P2M|P2P|P2A|UPI|NA|N\/A)$/i.test(t) &&
         !/^[A-Z]{4}0[A-Z0-9]{6}$/i.test(t) &&
-        !IFSC_BANKS[t.toUpperCase()]
+        !IFSC_BANKS[t.toUpperCase()] &&
+        !SCRUB_IFSC_CODES.has(t.toUpperCase())
     );
     const rrn = filtered.find((t) => /^\d{10,18}$/.test(t)) ?? null;
     const textTokens = filtered.filter((t) => !/^\d{10,18}$/.test(t) && !/^UPI[- :]?\d+$/i.test(t));
 
     const nonHandle = textTokens.find((t) => !t.includes('@'));
     const handle = textTokens.find((t) => t.includes('@'));
-    const rawPayee =
+    const rawPayeeRaw =
       nonHandle ??
       (handle ? handle.split('@')[0].replace(/[-._\d]+/g, ' ').trim() : 'UPI Counterparty');
+    const rawPayee = stripTrailingSplitOrUnsplitIfsc(rawPayeeRaw.split(/\s+/).filter(Boolean)).join(' ').trim() || rawPayeeRaw;
     const remarkTokens = textTokens.filter((t) => t !== nonHandle && t !== handle);
     const remark = remarkTokens.join(' ').replace(/\s*UPI[- :]?\d+$/i, '').trim();
 
     const isRefund = /\brefund\b/i.test(remark);
-    const { display, category, gateway } = matchKnownMerchant(`${rawPayee} ${remark}`);
+    const tailForCoBrand = [handle ?? '', ...remarkTokens].join(' ');
+    let { display, category, gateway } = matchKnownMerchant(`${rawPayee} ${remark}`);
+    if (/\bgpayrec\b/i.test(source) && direction !== 'credit') {
+      display = 'Google Play';
+      category = 'Subscriptions';
+    } else if (ISSUER_BANK_PREFIX_RE.test(display) && /amazon@|\bamazon\b/i.test(tailForCoBrand)) {
+      display = 'Amazon';
+      category = 'Shopping';
+    }
     const purposeCat = category ?? inferCategoryFromPurpose(remark, direction);
     const cleanRemark =
       remark && !/^(?:sent\s+using|pay\s*for|payvia|upi\s*intent|upi|rewarded)/i.test(remark)
@@ -656,9 +734,13 @@ export function parseUniversalNarration(
   if (nach) {
     const dirToken = (nach[1] || nach[2] || '').toUpperCase();
     const isNachCredit = direction === 'credit' || dirToken === 'CR' || dirToken === 'C';
-    const rawParty = cleanSpace(nach[3]).replace(/-\d{5,}$/, '');
-    const { display, category } = matchKnownMerchant(rawParty);
     const isDividend = isNachCredit && (/\b(?:DIV|IDV|FIN\s*DIV|INT\s*DIV|INTERIM|FINAL\s*DIV|DIVIDEND)\b/i.test(source) || /\bINE[A-Z0-9]{9}/i.test(source));
+    const rawParty = cleanNachDividendParty(nach[3], isNachCredit, isDividend);
+    const { display: matchedDisplay, category } = matchKnownMerchant(rawParty);
+    const display =
+      isNachCredit && NACH_PRESERVED_NAMES.has(rawParty)
+        ? rawParty
+        : matchedDisplay;
     const cat = isDividend ? 'Dividends & Returns' : category ?? inferCategoryFromPurpose(`${rawParty} ${nach[4] ?? ''}`, direction);
     return {
       title: isDividend ? `NACH Dividend Credit From ${display}` : isNachCredit ? `NACH Credit — ${display}` : `NACH Auto-Debit — ${display}`,
@@ -915,7 +997,19 @@ function cleanCounterpartyPreserveSuffix(
     .replace(/\beducatio$/i, 'Education')
     .replace(/\bhomeopa$/i, 'Homeopathy')
     .replace(/\bhealth\s+sol$/i, 'Health Solutions')
-    .replace(/\bdairy\s+far$/i, 'Dairy Farm');
+    .replace(/\bdairy\s+far$/i, 'Dairy Farm')
+    .replace(/^[-*:/.,\s]+|[-*:/.,\s]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  // Strip trailing split/unsplit 4-char IFSC bank codes BEFORE single-letter initial stripping
+  // so codes like "HDF C" or "B ARB" are removed as a unit instead of leaving "HDF".
+  const rawCleanedTokens = cleaned.split(' ').filter(Boolean);
+  const keepMobInShopStem = rawCleanedTokens.length >= 2 && rawCleanedTokens.some((t) => /^\d{1,4}$/.test(t));
+  const isNoiseToken = (t: string) => ROUTING_NOISE_RE.test(t) && !(keepMobInShopStem && /^MOB$/i.test(t));
+  const preTokens = stripTrailingSplitOrUnsplitIfsc(rawCleanedTokens.filter((t) => !isNoiseToken(t)));
+  cleaned = preTokens.join(' ').trim();
+
   if (!opts?.preserveTrailingInitial) {
     cleaned = cleaned.replace(/\s+[A-Z]$/i, '');
   }
@@ -924,7 +1018,7 @@ function cleanCounterpartyPreserveSuffix(
     .replace(/\s+/g, ' ')
     .trim();
 
-  if (!cleaned || ROUTING_NOISE_RE.test(cleaned) || BANK_SHORTCODES.has(cleaned.toUpperCase())) {
+  if (!cleaned || isNoiseToken(cleaned) || BANK_SHORTCODES.has(cleaned.toUpperCase())) {
     return { name: null, gateway };
   }
 
@@ -937,15 +1031,14 @@ function cleanCounterpartyPreserveSuffix(
   }
 
   // Strip trailing single-token bank/city noise only if multiple words remain.
-  const tokens = cleaned.split(' ').filter((t) => t && !ROUTING_NOISE_RE.test(t));
-  while (tokens.length > 1 && BANK_SHORTCODES.has(tokens[tokens.length - 1].toUpperCase())) {
-    tokens.pop();
-  }
+  let tokens = cleaned.split(' ').filter((t) => t && !isNoiseToken(t));
+  tokens = stripTrailingSplitOrUnsplitIfsc(tokens);
   while (tokens.length > 1 && BANK_SHORTCODES.has(tokens[0].toUpperCase())) {
     tokens.shift();
   }
   cleaned = tokens.join(' ').trim();
-  if (!cleaned || !/[\p{L}]{2,}/u.test(cleaned)) return { name: null, gateway };
+  const isShopCodeStem = /[\p{L}]/u.test(cleaned) && /\d/.test(cleaned) && cleaned.replace(/\s+/g, '').length >= 2;
+  if (!cleaned || (!/[\p{L}]{2,}/u.test(cleaned) && !isShopCodeStem)) return { name: null, gateway };
   const hasExplicitB2bSuffix = /\b(?:pvt\.?\s*ltd|private\s+limited|limited|ltd|llp|enterprises?|traders|industries|associates|logistics|inc|corp|solutions|technologies|infotech|pharma|hospital|clinic|hardware|packaging|printers)\b/i.test(cleaned);
   if (!hasExplicitB2bSuffix) {
     const known = matchKnownMerchant(cleaned);
@@ -1274,7 +1367,8 @@ function isolateCounterpartyAndLabelCore(
     const body = strippedWrapper.replace(/^(?:UPI(?:AB|AR|LITE)?|BHIM)[/|: -]+/i, '');
     const tokens = (body.includes('/') ? body.split('/') : body.includes('|') ? body.split('|') : body.includes(':') ? body.split(':') : body.split('-'))
       .map(cleanSpace)
-      .filter(Boolean);
+      .filter(Boolean)
+      .map(collapseSplitIfscToken);
     const rrnEarly = tokens.find((t) => /^\d{10,18}$/.test(t)) ?? refMatch;
     if (/^UPI(?:AB|AR)?[/|: -]+CREDIT\s+ADJUSTMENT\b/i.test(strippedWrapper)) {
       return {
@@ -1292,7 +1386,8 @@ function isolateCounterpartyAndLabelCore(
       (t) =>
         !/^(?:DR|CR|DEBIT|CREDIT|P2M|P2P|P2A|UPI|UPIAB|UPIAR|REV|REF|REVERSAL|REFUND|NA|N\/A)$/i.test(t) &&
         !/^[A-Z]{4}0[A-Z0-9]{6}$/i.test(t) &&
-        !BANK_SHORTCODES.has(t.toUpperCase())
+        !BANK_SHORTCODES.has(t.toUpperCase()) &&
+        !SCRUB_IFSC_CODES.has(t.toUpperCase())
     );
     const rrn = filtered.find((t) => /^\d{10,18}$/.test(t)) ?? refMatch;
     const textTokens = filtered.filter((t) => !/^\d{6,18}$/.test(t) && !/^\d{1,2}:\d{2}(?::\d{2})?$/.test(t) && !/^UPI[- :]?\d+$/i.test(t));
@@ -1329,6 +1424,12 @@ function isolateCounterpartyAndLabelCore(
         resolvedName = cleaned.name;
         resolvedGateway = cleaned.gateway;
       }
+    }
+    const tailText = [handleToken ?? '', ...nonHandleTokens.slice(1)].join(' ');
+    if (/\bgpayrec\b/i.test(source) && !isCredit) {
+      resolvedName = 'Google Play';
+    } else if (resolvedName && ISSUER_BANK_PREFIX_RE.test(resolvedName) && /amazon@|\bamazon\b/i.test(tailText)) {
+      resolvedName = 'Amazon';
     }
     const party = resolvedName || 'UPI Counterparty';
     const hasBusinessCue = Boolean(
@@ -1446,10 +1547,14 @@ function isolateCounterpartyAndLabelCore(
           !/^[A-Z]{4}0[A-Z0-9]{6}$/i.test(p) &&
           !/^(?=[A-Z0-9]*\d)[A-Z0-9]{8,24}$/i.test(p)
       );
-    const { name, gateway } = cleanCounterpartyPreserveSuffix(parts[0] ?? nachLead[2]);
-    const party = name || 'Mandate Counterparty';
     const creditDir = isCredit || /^CR?$/i.test(nachLead[1] ?? '') || /^(?:NACH|ECS|ACH)[-/|: ]+(?:CR|C)\b/i.test(source);
     const isDividend = creditDir && (/\b(?:DIV|IDV|FIN\s*DIV|INT\s*DIV|INTERIM|FINAL\s*DIV|DIVIDEND)\b/i.test(source) || /\bINE[A-Z0-9]{9}/i.test(source));
+    const cleanedNachRaw = cleanNachDividendParty(parts[0] ?? nachLead[2], creditDir, isDividend);
+    const { name, gateway } = cleanCounterpartyPreserveSuffix(cleanedNachRaw);
+    const party =
+      creditDir && NACH_PRESERVED_NAMES.has(cleanedNachRaw)
+        ? cleanedNachRaw
+        : name || 'Mandate Counterparty';
     return {
       merchantName: party,
       transactionLabel: isDividend ? `NACH Dividend Credit From ${party}` : creditDir ? `NACH Credit From ${party}` : `Auto-Debit To ${party}`,

@@ -447,3 +447,46 @@ test('Phase 2: grounded_ai attaches nse_sme, amfi_mf, curated_nbfc_in, and curat
   assert.equal(llmReceived[6].ref?.[0]?.s, 'curated_descriptor');
   assert.equal(llmReceived[6].ref?.[0]?.n, 'Tradetron');
 });
+
+test('QA Round 4: ambiguous P2P UPI/CR guard rewrites Income to Personal Transfer while preserving salary/client/reversal/penny-drop', async () => {
+  const catWithPt = [
+    ...CATALOGUE,
+    {id: 30, name: 'Personal Transfer', kind: 'transfer'},
+    {id: 31, name: 'Salary & Payroll', kind: 'income'},
+    {id: 32, name: 'Business & Client Receipts', kind: 'income'},
+    {id: 33, name: 'Income', kind: 'income'},
+  ];
+
+  let diag = null;
+  const rows = [
+    {direction: 'credit', rawNarration: 'UPI/CR/111222333401/FRIEND ONE/HDFC/friend@okhdfcbank/Sent', amount: 1500, paymentRail: 'upi'},
+    {direction: 'credit', rawNarration: 'UPI/CR/111222333402/ACME CORP/ICIC/payroll@icici/Monthly Salary', amount: 55000, paymentRail: 'upi'},
+    {direction: 'credit', rawNarration: 'UPI/CR/111222333403/CLIENT STUDIO/UTIB/client@axisbank/Invoice 42', amount: 12000, paymentRail: 'upi'},
+    {direction: 'credit', rawNarration: 'UPI/REV/111222333404/SHOP/HDFC/shop@okhdfcbank/Reversal', amount: 400, paymentRail: 'upi'},
+    {direction: 'credit', rawNarration: 'UPI/CR/111222333405/IDFY/HDFC/idfy@hdfcbank/Penny Drop', amount: 1, paymentRail: 'upi'},
+  ];
+
+  const results = await classifyStage8WithRegistry({
+    rows,
+    catalogue: catWithPt,
+    mode: 'grounded_ai',
+    llmClassify: async () => [
+      {index: 0, category: 'Income', categorySlug: 'income', title: 'UPI Payment From Friend One', counterparty: 'Friend One', kind: 'income', isP2p: true, confidence: 0.72, paymentRail: 'upi', model: 'test-llm'},
+      {index: 1, category: 'Salary & Payroll', categorySlug: 'salary-and-payroll', title: 'Salary Credit', counterparty: 'Acme Corp', kind: 'income', isP2p: false, confidence: 0.95, paymentRail: 'upi', model: 'test-llm'},
+      {index: 2, category: 'Business & Client Receipts', categorySlug: 'business-and-client-receipts', title: 'Client Invoice Payment', counterparty: 'Client Studio', kind: 'income', isP2p: false, confidence: 0.93, paymentRail: 'upi', model: 'test-llm'},
+      {index: 3, category: 'Refunds & Reversals', categorySlug: 'refunds-and-reversals', title: 'UPI Refund From Shop', counterparty: 'Shop', kind: 'transfer', isP2p: false, confidence: 0.94, paymentRail: 'upi', model: 'test-llm'},
+      {index: 4, category: 'Other', categorySlug: 'other', title: 'Verification (Penny Drop)', counterparty: 'IDFY', kind: 'transfer', isP2p: false, confidence: 0.9, paymentRail: 'upi', model: 'test-llm'},
+    ],
+    diagnostic: (d) => {
+      diag = d;
+    },
+  });
+
+  const byIdx = new Map(results.map((r) => [r.index, r]));
+  assert.equal(byIdx.get(0).category, 'Personal Transfer');
+  assert.equal(byIdx.get(1).category, 'Salary & Payroll');
+  assert.equal(byIdx.get(2).category, 'Business & Client Receipts');
+  assert.equal(byIdx.get(3).category, 'Refunds & Reversals');
+  assert.equal(byIdx.get(4).category, 'Other');
+  assert.equal(diag.guard_corrections, 1);
+});

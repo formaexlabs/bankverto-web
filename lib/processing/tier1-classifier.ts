@@ -345,6 +345,16 @@ export function classifyStatementRowsTier1(params: {
       if (cat) return makeResult(cat, 'deterministic', 0.96, 'Matched UPI Lite refund credit');
     }
 
+    // Prepaid wallet (PPI) top-up loads (skip reversals/refunds)
+    if (
+      !/\b(?:rev|ref|reversal|refund)\b/i.test(rawSource) &&
+      (/\b(?:PPIW|P\s+PIW)\b/i.test(rawSource) ||
+        /\b(?:mobikwik|paytm\s*wallet|phonepe\s*wallet|amazon\s*pay\s*balance)\b/i.test(combinedText))
+    ) {
+      const cat = resolveForRow('Transfers', row.direction, categories);
+      if (cat) return makeResult(cat, 'deterministic', 0.93, 'Matched prepaid wallet (PPI) top-up transfer');
+    }
+
     if (
       row.direction === 'credit' &&
       (/\b(?:idfy|decfin|penny\s*drop|kyc\s*verif)/i.test(combinedText) ||
@@ -472,8 +482,10 @@ export function classifyStatementRowsTier1(params: {
       }
     }
 
-    // Never let bare payment gateways (IndiaIdeas/BillDesk/PayU/CCAvenue/Razorpay/Pine Labs) fall into SaaS/Subscriptions
-    const aggStrippedRaw = rawSource.replace(/\b(?:vyapar|paytmqr|bharatp|bharatpe|mswipe|pinelab|pinelabs|indiaideas|billdesk|razorpay|cashfree|easebuzz|ibkpos|ccavenue|payu|decfin|pipopay|juspay)\.?/gi, ' ');
+    // Never let bare payment gateways (IndiaIdeas/BillDesk/PayU/CCAvenue/Razorpay/Pine Labs) or "Pay to BharatPe Merchant" boilerplate fall into SaaS/Subscriptions/Business Purchases
+    const aggStrippedRaw = rawSource
+      .replace(/\bpay\s+to\s+bharatpe\s+merchant\b/gi, ' ')
+      .replace(/\b(?:vyapar|paytmqr|bharatp|bharatpe|mswipe|pinelab|pinelabs|indiaideas|billdesk|razorpay|cashfree|easebuzz|ibkpos|ccavenue|payu|decfin|pipopay|juspay)\.?/gi, ' ');
     const b2bTarget = isolated.counterparty ? `${isolated.counterparty} ${aggStrippedRaw}` : aggStrippedRaw;
     for (const rule of B2B_SUFFIX_RULES) {
       if (rule.pattern.test(b2bTarget)) {
@@ -483,6 +495,19 @@ export function classifyStatementRowsTier1(params: {
           return makeResult(cat, 'deterministic', rule.confidence, rule.rationale);
         }
       }
+    }
+
+    // Plain individual BharatPe QR debit without business/merchant category keyword
+    if (
+      row.direction === 'debit' &&
+      isolated.rail === 'upi' &&
+      /\b(?:bharatp|bharatpe|pay\s+to\s+bharatpe\s+merchant)\b/i.test(rawSource)
+    ) {
+      const cat =
+        resolveForRow('Personal Transfer', row.direction, categories) ??
+        resolveForRow('Other', row.direction, categories) ??
+        null;
+      if (cat) return makeResult(cat, 'deterministic', 0.86, 'Matched BharatPe QR debit without business keyword');
     }
 
     // Uncategorized at Tier 1 -> passed to Tier 2 batched LLM enrichment (+ P2P fallback if needed)

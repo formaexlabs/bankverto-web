@@ -256,3 +256,90 @@ test('QA Round 3: space-split POS-VISA CANCELLED pairing, UPI/CREDIT ADJUSTMENT 
   assert.equal(out[8].title, 'UPI Payment To Demo Merch');
   assert.equal(out[9].paymentRail, 'internet_banking');
 });
+
+test('QA Round 4: intra-statement truncated IFT name completion ignores honorifics and keeps SPORTS G untouched', () => {
+  const rows = [
+    {
+      direction: 'debit',
+      amount: 2500,
+      rawNarration: 'IFT/1001/Mr. First Middle J/Account',
+      counterparty: 'Mr. First Middle J',
+      merchant_name: 'Mr. First Middle J',
+      paymentRail: 'internet_banking',
+      category: 'Transfers',
+      title: 'Internal Bank Transfer To Mr. First Middle J',
+    },
+    {
+      direction: 'credit',
+      amount: 2500,
+      rawNarration: 'BLKIFT/1002/First Middle Jain/Account',
+      counterparty: 'First Middle Jain',
+      merchant_name: 'First Middle Jain',
+      paymentRail: 'internet_banking',
+      category: 'Transfers',
+      title: 'Internal Bank Transfer From First Middle Jain',
+    },
+    // Ambiguous truncated IFT with TWO full matches must stay unexpanded
+    {
+      direction: 'debit',
+      amount: 1000,
+      rawNarration: 'IFT/1003/Alpha Beta K/Account',
+      counterparty: 'Alpha Beta K',
+      merchant_name: 'Alpha Beta K',
+      paymentRail: 'internet_banking',
+      category: 'Transfers',
+      title: 'Internal Bank Transfer To Alpha Beta K',
+    },
+    {
+      direction: 'credit',
+      amount: 1000,
+      rawNarration: 'IFT/1004/Alpha Beta Kumar/Account',
+      counterparty: 'Alpha Beta Kumar',
+      merchant_name: 'Alpha Beta Kumar',
+      paymentRail: 'internet_banking',
+      category: 'Transfers',
+      title: 'Internal Bank Transfer From Alpha Beta Kumar',
+    },
+    {
+      direction: 'credit',
+      amount: 1000,
+      rawNarration: 'IFT/1005/Alpha Beta Kapoor/Account',
+      counterparty: 'Alpha Beta Kapoor',
+      merchant_name: 'Alpha Beta Kapoor',
+      paymentRail: 'internet_banking',
+      category: 'Transfers',
+      title: 'Internal Bank Transfer From Alpha Beta Kapoor',
+    },
+    // Non-IFT merchant SPORTS G must keep G untouched even when SPORTS GEAR exists
+    {
+      direction: 'debit',
+      amount: 450,
+      rawNarration: 'UPI/DR/123456789012/SPORTS G/YESB/bharatp/Pay To',
+      counterparty: 'SPORTS G',
+      merchant_name: 'SPORTS G',
+      paymentRail: 'upi',
+      category: 'Shopping',
+      title: 'UPI Payment To SPORTS G',
+    },
+    {
+      direction: 'debit',
+      amount: 900,
+      rawNarration: 'UPI/DR/123456789013/SPORTS GEAR/YESB/sports/Pay To',
+      counterparty: 'SPORTS GEAR',
+      merchant_name: 'SPORTS GEAR',
+      paymentRail: 'upi',
+      category: 'Shopping',
+      title: 'UPI Payment To SPORTS GEAR',
+    },
+  ];
+
+  const {rows: out, telemetry} = reconcileStatementClassifications(rows);
+
+  assert.equal(out[0].counterparty, 'First Middle Jain');
+  assert.equal(out[0].merchant_name, 'First Middle Jain');
+  assert.equal(out[0].title, 'Internal Bank Transfer To First Middle Jain');
+  assert.equal(out[2].counterparty, 'Alpha Beta K');
+  assert.equal(out[5].counterparty, 'SPORTS G');
+  assert.equal(out[5].title, 'UPI Payment To SPORTS G');
+  assert.ok(telemetry.party_names_aligned >= 1);
+});

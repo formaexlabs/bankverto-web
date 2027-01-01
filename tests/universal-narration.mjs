@@ -234,3 +234,59 @@ console.log('PASS universal narration parser & transactionMeaning across Kotak, 
   assert.equal(matchKnownMerchant('NEFT/123/PTC INDIA/CR').category, null);
   console.log('PASS Indian brokerage, subscriptions, UPI Lite & negative merchant guardrails');
 }
+
+// 6. QA Round 4: Space-split 4-char IFSC scrubber, NACH dividend cleanup, gpayrec, Amazon co-brand, shop code stem, IMPS unmerged names
+{
+  const { isolateCounterpartyAndLabel } = await import('../lib/universal-narration-parser.ts');
+
+  const splitIfscCases = [
+    ['UPI/DR/100100100101/SAMPLE PAYEE/B ARB/sample@barodampay/Pay', 'Sample Payee'],
+    ['UPI/REV/100100100101/SAMPLE PAYEE/B ARB/sample@barodampay/Reversal', 'Sample Payee'],
+    ['UPI/DR/100100100102/ANOTHER SHOP/I CIC/shop@icici/UPI', 'Another Shop'],
+    ['UPI/DR/100100100103/TEST MERCHANT/H DFC/test@okhdfcbank/UPI', 'Test Merchant'],
+    ['UPI/DR/100100100104/LOCAL CAFE/ut ib/cafe@axisbank/UPI', 'Local Cafe'],
+    ['UPI/DR/100100100105/CORNER STORE/HDF C/store@hdfc/UPI', 'Corner Store'],
+    ['UPI/DR/100100100106/USER WALLET/P PIW/wallet@ppi/UPI', 'User Wallet'],
+    ['UPI/DR/100100100107/DEMO PARTY B ARB/UPI', 'Demo Party'],
+  ];
+  for (const [raw, expected] of splitIfscCases) {
+    const dir = raw.includes('/REV/') ? 'credit' : 'debit';
+    const iso = isolateCounterpartyAndLabel(raw, dir);
+    assert.equal(iso.merchantName, expected, `split IFSC scrub failed for ${raw} -> ${iso.merchantName}`);
+    const parsed = parseUniversalNarration(raw, dir);
+    assert.ok(parsed && !/\b(?:B Arb|I Cic|H Dfc|Ut Ib|Hdf C|P Piw|Barb|Hdfc|Icic|Utib|Ppiw)\b/i.test(parsed.counterparty ?? ''), `parseUniversalNarration leaked IFSC for ${raw} -> ${parsed?.counterparty}`);
+  }
+
+  // gpayrec VPA debit -> Google Play
+  const gpayIso = isolateCounterpartyAndLabel('UPI/DR/100200300408/GOOGLE/UTIB/gpayrec@okaxis/Subscription', 'debit');
+  assert.equal(gpayIso.merchantName, 'Google Play');
+  const gpayParsed = parseUniversalNarration('UPI/DR/100200300408/GOOGLE/UTIB/gpayrec@okaxis/Subscription', 'debit');
+  assert.equal(gpayParsed?.counterparty, 'Google Play');
+  assert.equal(gpayParsed?.category, 'Subscriptions');
+
+  // Co-branded Amazon UPI behind issuer bank prefix
+  const amzIso = isolateCounterpartyAndLabel('UPI/DR/100200300409/Rblbank/ICIC/amazon@apl/Amazon Order', 'debit');
+  assert.equal(amzIso.merchantName, 'Amazon');
+  const amzParsed = parseUniversalNarration('UPI/DR/100200300409/Rblbank/ICIC/amazon@apl/Amazon Order', 'debit');
+  assert.equal(amzParsed?.counterparty, 'Amazon');
+
+  // Shop code alphanumeric stem preserved over unrelated VPA fragment
+  const shopStem = isolateCounterpartyAndLabel('UPI/DR/100200300410/B 10 MOB/HDFC/unrelated99@okhdfcbank/UPI', 'debit');
+  assert.equal(shopStem.merchantName, 'B 10 Mob');
+  const shopStemShort = isolateCounterpartyAndLabel('UPI/DR/100200300411/B 10/HDFC/unrelated99@okhdfcbank/UPI', 'debit');
+  assert.equal(shopStemShort.merchantName, 'B 10');
+
+  // NACH dividend cleanup & JSL scoping
+  assert.equal(isolateCounterpartyAndLabel('NACH/CR/JSL IDV24/INE999A01012', 'credit').merchantName, 'Jindal Stainless');
+  assert.equal(isolateCounterpartyAndLabel('NACH/CR/ASHOKLEYLTD FIN DIV 2025/INE208A01029', 'credit').merchantName, 'Ashok Leyland');
+  assert.equal(isolateCounterpartyAndLabel('NACH/CR/DEMO CO DIV 24/INE111A01011', 'credit').merchantName, 'Demo Co');
+  // Negative: non-NACH JSL must NOT expand
+  assert.notEqual(isolateCounterpartyAndLabel('UPI/DR/100200300412/JSL/HDFC/jsl@okhdfcbank/Order', 'debit').merchantName, 'Jindal Stainless');
+  assert.notEqual(isolateCounterpartyAndLabel('NEFT/CR/100200300413/JSL/TRANSFER', 'credit').merchantName, 'Jindal Stainless');
+
+  // Negative: normal 2-word Indian names in IMPS stay unmerged
+  const impsName = isolateCounterpartyAndLabel('IMPS/123456789012/ARJUN RAO/HDFC0000123/Transfer', 'debit');
+  assert.equal(impsName.merchantName, 'Arjun Rao');
+
+  console.log('PASS QA Round 4 universal narration parser polish');
+}
