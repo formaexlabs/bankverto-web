@@ -345,11 +345,10 @@ export function classifyStatementRowsTier1(params: {
       if (cat) return makeResult(cat, 'deterministic', 0.96, 'Matched UPI Lite refund credit');
     }
 
-    // Prepaid wallet (PPI) top-up loads (skip reversals/refunds)
+    // Prepaid wallet (PPI) top-up loads — explicit wallet brands only (skip bare PPIW & reversals/refunds)
     if (
       !/\b(?:rev|ref|reversal|refund)\b/i.test(rawSource) &&
-      (/\b(?:PPIW|P\s+PIW)\b/i.test(rawSource) ||
-        /\b(?:mobikwik|paytm\s*wallet|phonepe\s*wallet|amazon\s*pay\s*balance)\b/i.test(combinedText))
+      /\b(?:mobikwik|paytm\s*wallet|phonepe\s*wallet|amazon\s*pay\s*balance)\b/i.test(combinedText)
     ) {
       const cat = resolveForRow('Transfers', row.direction, categories);
       if (cat) return makeResult(cat, 'deterministic', 0.93, 'Matched prepaid wallet (PPI) top-up transfer');
@@ -497,11 +496,11 @@ export function classifyStatementRowsTier1(params: {
       }
     }
 
-    // Plain individual BharatPe QR debit without business/merchant category keyword
+    // Plain individual BharatPe QR debit ("Pay to BharatPe Merchant") without business/merchant category keyword
     if (
       row.direction === 'debit' &&
       isolated.rail === 'upi' &&
-      /\b(?:bharatp|bharatpe|pay\s+to\s+bharatpe\s+merchant)\b/i.test(rawSource)
+      /\bpay\s+to\s+bharatpe\s+merchant\b/i.test(rawSource)
     ) {
       const cat =
         resolveForRow('Personal Transfer', row.direction, categories) ??

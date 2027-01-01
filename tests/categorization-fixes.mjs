@@ -289,22 +289,30 @@ test('(h) QA Round 4: PPI wallet top-ups, BharatPe plain person QR vs business k
       {description: 'UPI/DR/100200300403/PAYTM WALLET/PYTM/wallet/Load', direction: 'debit', amount: 250},
       {description: 'UPI/DR/100200300404/AMAZON PAY BALANCE/AMZN/amzn/Load', direction: 'debit', amount: 750},
       {description: 'UPI/REV/100200300401/MOBIKWIK/PPIW/Reversal', direction: 'credit', amount: 500},
-      {description: 'UPI/DR/100200300405/NAME X/FDRL/bharatp/Pay to BharatPe Merchant', direction: 'debit', amount: 300},
+      {description: 'UPI/DR/100200300405/PERSON B/FDRL/bharatp/Pay to BharatPe Merchant', direction: 'debit', amount: 300},
       {description: 'UPI/DR/100200300406/METRO ELECTRONICS/UTIB/bharatpe.123@fbpe/UPI', direction: 'debit', amount: 1800},
       {description: 'NACH/CR/JSL IDV24/INE999A01012', direction: 'credit', amount: 420},
       {description: 'NACH/CR/ASHOKLEYLTD FIN DIV 2025/INE208A01029', direction: 'credit', amount: 610},
       {description: 'UPI/DR/100200300407/JSL/HDFC/jsl@okhdfcbank/Order', direction: 'debit', amount: 200},
       {description: 'NACH/DR/JSL/1234567890', direction: 'debit', amount: 900},
+      {description: 'UPI/CR/123456789012/SAMPLE USER/PPIW/9990000/Paid securely via FamApp', direction: 'credit', amount: 300},
+      {description: 'UPI/DR/123456789012/SAMPLE USER/PPIW/9990000/UPI', direction: 'debit', amount: 300},
+      {description: 'UPI/DR/123456789012/Mobikwik/P PIW/ombk.aa/UPI', direction: 'debit', amount: 500},
+      {description: 'UPI/DR/123456789012/SPORTS G/YESB/bharatp/Pay To', direction: 'debit', amount: 450},
     ],
     workspaceType: 'personal',
     categories: CATS_WITH_PT,
   });
 
-  // Wallet top-ups route to Transfers
-  assert.equal(rows[0].categoryName, 'Transfers');
+  // Bare PPIW/P PIW without explicit wallet brand must NOT force Transfers
+  assert.equal(rows[0].categoryName, null);
+  assert.equal(rows[11].categoryName, null);
+  assert.equal(rows[12].categoryName, null);
+  // Explicit wallet top-up brands route to Transfers
   assert.equal(rows[1].categoryName, 'Transfers');
   assert.equal(rows[2].categoryName, 'Transfers');
   assert.equal(rows[3].categoryName, 'Transfers');
+  assert.equal(rows[13].categoryName, 'Transfers');
   // Reversal skips wallet rule -> Refunds & Reversals
   assert.equal(rows[4].categoryName, 'Refunds & Reversals');
 
@@ -313,6 +321,8 @@ test('(h) QA Round 4: PPI wallet top-ups, BharatPe plain person QR vs business k
   assert.notEqual(rows[5].categoryName, 'Business Purchases');
   // Business keyword on BharatPe QR preserves business category
   assert.equal(rows[6].categoryName, 'Shopping');
+  // Merchant BharatPe QR without "Pay to BharatPe Merchant" stays null for AI (not hard-routed to Personal Transfer/Other)
+  assert.equal(rows[14].categoryName, null);
 
   // NACH dividend cleanup & JSL scoping
   assert.equal(rows[7].categoryName, 'Dividends & Returns');

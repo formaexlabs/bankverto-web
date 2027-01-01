@@ -490,3 +490,55 @@ test('QA Round 4: ambiguous P2P UPI/CR guard rewrites Income to Personal Transfe
   assert.equal(byIdx.get(4).category, 'Other');
   assert.equal(diag.guard_corrections, 1);
 });
+
+test('QA Round 4 tighten: UPI/CR guard preserves protected categories and corporate senders', async () => {
+  const catWithAll = [
+    ...CATALOGUE,
+    {id: 30, name: 'Personal Transfer', kind: 'transfer'},
+    {id: 31, name: 'Interest Income', kind: 'income'},
+    {id: 32, name: 'Business & Client Receipts', kind: 'income'},
+    {id: 33, name: 'Income', kind: 'income'},
+  ];
+
+  let diag = null;
+  const rows = [
+    {direction: 'credit', rawNarration: 'UPI/CR/222333444501/DIV PAYER/HDFC/payer@hdfc/CR', amount: 500, paymentRail: 'upi'},
+    {direction: 'credit', rawNarration: 'UPI/CR/222333444502/BANK CREDIT/ICIC/bank@icici/CR', amount: 120, paymentRail: 'upi'},
+    {direction: 'credit', rawNarration: 'UPI/CR/222333444503/ACME TECHNOLOGIES PVT LTD/HDFC/acme@hdfc/Pay', amount: 25000, paymentRail: 'upi'},
+    {direction: 'credit', rawNarration: 'UPI/CR/222333444504/BETA LLP/UTIB/beta@axis/Pay', amount: 15000, paymentRail: 'upi'},
+    {direction: 'credit', rawNarration: 'UPI/CR/222333444505/GAMMA CONSULTANTS/SBIN/gamma@sbi/Pay', amount: 8000, paymentRail: 'upi'},
+    {direction: 'credit', rawNarration: 'UPI/CR/222333444506/DELTA LIMITED/ICIC/delta@icici/Pay', amount: 9000, paymentRail: 'upi'},
+    {direction: 'credit', rawNarration: 'UPI/CR/222333444507/OWN ACCOUNT/HDFC/own@hdfc/CR', amount: 4000, paymentRail: 'upi'},
+    {direction: 'credit', rawNarration: 'UPI/CR/222333444508/REFUND SOURCE/HDFC/src@hdfc/CR', amount: 300, paymentRail: 'upi'},
+  ];
+
+  const results = await classifyStage8WithRegistry({
+    rows,
+    catalogue: catWithAll,
+    mode: 'grounded_ai',
+    llmClassify: async () => [
+      {index: 0, category: 'Dividends & Returns', categorySlug: 'dividends-and-returns', title: 'Dividend', counterparty: 'Div Payer', kind: 'income', isP2p: false, confidence: 0.9, paymentRail: 'upi', model: 'test-llm'},
+      {index: 1, category: 'Interest Income', categorySlug: 'interest-income', title: 'Interest', counterparty: 'Bank Credit', kind: 'income', isP2p: false, confidence: 0.9, paymentRail: 'upi', model: 'test-llm'},
+      {index: 2, category: 'Business & Client Receipts', categorySlug: 'business-and-client-receipts', title: 'Payment', counterparty: 'Acme Technologies Pvt Ltd', kind: 'income', isP2p: false, confidence: 0.9, paymentRail: 'upi', model: 'test-llm'},
+      {index: 3, category: 'Income', categorySlug: 'income', title: 'Payment', counterparty: 'Beta LLP', kind: 'income', isP2p: false, confidence: 0.85, paymentRail: 'upi', model: 'test-llm'},
+      {index: 4, category: 'Income', categorySlug: 'income', title: 'Payment', counterparty: 'Gamma Consultants', kind: 'income', isP2p: false, confidence: 0.85, paymentRail: 'upi', model: 'test-llm'},
+      {index: 5, category: 'Income', categorySlug: 'income', title: 'Payment', counterparty: 'Delta Limited', kind: 'income', isP2p: false, confidence: 0.85, paymentRail: 'upi', model: 'test-llm'},
+      {index: 6, category: 'Transfers', categorySlug: 'transfers', title: 'Transfer', counterparty: 'Own Account', kind: 'transfer', isP2p: false, confidence: 0.9, paymentRail: 'upi', model: 'test-llm'},
+      {index: 7, category: 'Refunds & Reversals', categorySlug: 'refunds-and-reversals', title: 'Refund', counterparty: 'Refund Source', kind: 'transfer', isP2p: false, confidence: 0.9, paymentRail: 'upi', model: 'test-llm'},
+    ],
+    diagnostic: (d) => {
+      diag = d;
+    },
+  });
+
+  const byIdx = new Map(results.map((r) => [r.index, r]));
+  assert.equal(byIdx.get(0).category, 'Dividends & Returns');
+  assert.equal(byIdx.get(1).category, 'Interest Income');
+  assert.equal(byIdx.get(2).category, 'Business & Client Receipts');
+  assert.equal(byIdx.get(3).category, 'Income');
+  assert.equal(byIdx.get(4).category, 'Income');
+  assert.equal(byIdx.get(5).category, 'Income');
+  assert.equal(byIdx.get(6).category, 'Transfers');
+  assert.equal(byIdx.get(7).category, 'Refunds & Reversals');
+  assert.equal(diag.guard_corrections, 0);
+});

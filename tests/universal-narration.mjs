@@ -284,6 +284,12 @@ console.log('PASS universal narration parser & transactionMeaning across Kotak, 
   assert.notEqual(isolateCounterpartyAndLabel('UPI/DR/100200300412/JSL/HDFC/jsl@okhdfcbank/Order', 'debit').merchantName, 'Jindal Stainless');
   assert.notEqual(isolateCounterpartyAndLabel('NEFT/CR/100200300413/JSL/TRANSFER', 'credit').merchantName, 'Jindal Stainless');
 
+  // HDFC Securities must NOT be stripped to "Securities" by the IFSC scrubber
+  assert.equal(isolateCounterpartyAndLabel('UPI/DR/123456789012/HDFC SEC/HDFC/hdfcsec/PremiaP', 'debit').merchantName, 'HDFC Securities');
+  assert.equal(isolateCounterpartyAndLabel('UPI/REV/123456789012/HDFC SEC/HDFC/hdfcsec/Revers', 'credit').merchantName, 'HDFC Securities');
+  assert.equal(parseUniversalNarration('UPI/DR/123456789012/HDFC SEC/HDFC/hdfcsec/PremiaP', 'debit')?.counterparty, 'HDFC Securities');
+  assert.equal(parseUniversalNarration('UPI/REV/123456789012/HDFC SEC/HDFC/hdfcsec/Revers', 'credit')?.counterparty, 'HDFC Securities');
+
   // Negative: normal 2-word Indian names in IMPS stay unmerged
   const impsName = isolateCounterpartyAndLabel('IMPS/123456789012/ARJUN RAO/HDFC0000123/Transfer', 'debit');
   assert.equal(impsName.merchantName, 'Arjun Rao');
