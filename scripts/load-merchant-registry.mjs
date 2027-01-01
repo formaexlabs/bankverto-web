@@ -7,12 +7,17 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DEFAULT_CSV = path.resolve(__dirname, '..', '..', 'merchant-registry-build', 'out', 'public_merchant_registry_250k.csv');
 const DEFAULT_BATCH_SIZE = 25_000;
 const UPSERT_CHUNK_SIZE = 1_000;
+const REQUEST_TIMEOUT_MS = 30_000;
+const DEFAULT_DEACTIVATED_SOURCE_ALIASES = new Map([
+  ['pointspick_mcc:usps', true],
+]);
 
 function parseArgs(argv) {
   let apply = false;
   let csvPath = DEFAULT_CSV;
   let batchSize = DEFAULT_BATCH_SIZE;
   const exclude = new Set();
+  const deactivate = new Set();
 
   for (const arg of argv) {
     if (arg === '--apply') apply = true;
@@ -27,9 +32,14 @@ function parseArgs(argv) {
         const cleaned = item.trim().toLowerCase();
         if (cleaned) exclude.add(cleaned);
       }
+    } else if (arg.startsWith('--deactivate=')) {
+      for (const item of arg.slice('--deactivate='.length).split(',')) {
+        const cleaned = item.trim().toLowerCase();
+        if (cleaned) deactivate.add(cleaned);
+      }
     }
   }
-  return {apply, csvPath, batchSize, exclude};
+  return {apply, csvPath, batchSize, exclude, deactivate};
 }
 
 function parseCsvLine(line) {
@@ -62,7 +72,7 @@ function parseCsvLine(line) {
   return fields;
 }
 
-function loadCsvRows(csvPath, excludeSet) {
+function loadCsvRows(csvPath, excludeSet, deactivateSet = new Set()) {
   if (!fs.existsSync(csvPath)) {
     throw new Error(`Registry CSV not found: ${csvPath}`);
   }
@@ -81,6 +91,7 @@ function loadCsvRows(csvPath, excludeSet) {
   const idx = Object.fromEntries(headers.map((h, i) => [h, i]));
   const rows = [];
   let excludedCount = 0;
+  let deactivatedCount = 0;
 
   for (let i = 1; i < lines.length; i++) {
     const vals = parseCsvLine(lines[i]);
@@ -91,25 +102,32 @@ function loadCsvRows(csvPath, excludeSet) {
       excludedCount++;
       continue;
     }
+    const source = String(vals[idx.source] ?? '').trim();
+    const direction = String(vals[idx.direction] ?? 'both').trim();
+    const isDeactivated =
+      deactivateSet.has(aliasNorm) ||
+      DEFAULT_DEACTIVATED_SOURCE_ALIASES.has(`${source}:${aliasNorm}`) ||
+      ((aliasNorm === 'cdsl' || aliasNorm === 'nsdl') && direction !== 'dr');
+    if (isDeactivated) deactivatedCount++;
     rows.push({
       alias_norm: aliasNorm,
       display_name: String(vals[idx.display_name] ?? '').trim(),
       match_mode: String(vals[idx.match_mode] ?? 'exact').trim(),
-      direction: String(vals[idx.direction] ?? 'both').trim(),
+      direction,
       country_code: String(vals[idx.country_code] ?? 'GLOBAL').trim().toUpperCase(),
       region: String(vals[idx.region] ?? 'GLOBAL').trim().toUpperCase(),
       personal_category: String(vals[idx.personal_category] ?? '').trim(),
       ca_category: String(vals[idx.ca_category] ?? '').trim(),
       mcc_code: String(vals[idx.mcc_code] ?? '').trim() || null,
-      source: String(vals[idx.source] ?? '').trim(),
+      source,
       license: String(vals[idx.license] ?? '').trim(),
       confidence: Number(vals[idx.confidence] ?? 0),
       location_count: Number.parseInt(String(vals[idx.location_count] ?? '1'), 10) || 1,
       raw_category: String(vals[idx.raw_category] ?? '').trim() || null,
-      is_active: true,
+      is_active: !isDeactivated,
     });
   }
-  return {rows, excludedCount};
+  return {rows, excludedCount, deactivatedCount};
 }
 
 async function applyBatches(rows, batchSize) {
@@ -119,7 +137,12 @@ async function applyBatches(rows, batchSize) {
   if (!url || !serviceKey) {
     throw new Error('Missing SUPABASE_URL/NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY for --apply.');
   }
-  const db = createClient(url, serviceKey, {auth: {persistSession: false, autoRefreshToken: false}});
+  const db = createClient(url, serviceKey, {
+    auth: {persistSession: false, autoRefreshToken: false},
+    global: {
+      fetch: (input, init = {}) => fetch(input, {...init, signal: init.signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS)}),
+    },
+  });
   const totalBatches = Math.ceil(rows.length / batchSize);
   let loaded = 0;
 
@@ -146,15 +169,15 @@ async function applyBatches(rows, batchSize) {
 }
 
 async function main() {
-  const {apply, csvPath, batchSize, exclude} = parseArgs(process.argv.slice(2));
-  const {rows, excludedCount} = loadCsvRows(csvPath, exclude);
+  const {apply, csvPath, batchSize, exclude, deactivate} = parseArgs(process.argv.slice(2));
+  const {rows, excludedCount, deactivatedCount} = loadCsvRows(csvPath, exclude, deactivate);
   const totalBatches = Math.ceil(rows.length / batchSize);
   const lastBatchSize = rows.length % batchSize || (rows.length > 0 ? batchSize : 0);
 
   console.log(`Mode          : ${apply ? 'APPLY' : 'DRY-RUN'}`);
   console.log(`CSV path      : ${path.basename(csvPath)}`);
-  console.log(`Parsed rows   : ${rows.length.toLocaleString()}${excludedCount ? ` (excluded ${excludedCount})` : ''}`);
-  console.log(`Batch size    : ${batchSize.toLocaleString()}`);
+  console.log(`Parsed rows   : ${rows.length.toLocaleString()}${excludedCount ? ` (excluded ${excludedCount})` : ''}${deactivatedCount ? ` (deactivated ${deactivatedCount})` : ''}`);
+  console.log(`Batch size    : ${batchSize.toLocaleString()} (HTTP chunk: ${UPSERT_CHUNK_SIZE.toLocaleString()}, timeout: ${REQUEST_TIMEOUT_MS / 1000}s)`);
   console.log(`Batch count   : ${totalBatches} (last batch: ${lastBatchSize.toLocaleString()} rows)`);
 
   if (!apply) {
