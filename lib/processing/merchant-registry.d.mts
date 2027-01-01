@@ -38,6 +38,16 @@ export function selectBestRegistryMatch(
   row: RegistryLookupRow,
   options?: {country?: string},
 ): PublicMerchantRegistryEntry | null;
+export function selectTopRegistryMatches(
+  entries: PublicMerchantRegistryEntry[],
+  row: RegistryLookupRow,
+  options?: {country?: string; limit?: number},
+): PublicMerchantRegistryEntry[];
+export function lookupMerchantRegistryHints(
+  db: {rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{data: unknown; error: unknown}>} | null | undefined,
+  rows: RegistryLookupRow[],
+  options?: {country?: string; limit?: number},
+): Promise<{hints: Map<number, PublicMerchantRegistryEntry[]>; failed: boolean}>;
 export function lookupMerchantRegistryBatch(
   db: {rpc: (fn: string, args: Record<string, unknown>) => PromiseLike<{data: unknown; error: unknown}>} | null | undefined,
   rows: RegistryLookupRow[],

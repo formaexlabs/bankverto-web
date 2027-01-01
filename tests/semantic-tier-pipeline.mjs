@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {createRequire} from 'node:module';
 import vm from 'node:vm';
 import ts from 'typescript';
-import {classifyStage8WithRegistry} from '../lib/processing/semantic-tier-pipeline.mjs';
+import {classifyStage8WithRegistry, resolveSemanticPipelineMode} from '../lib/processing/semantic-tier-pipeline.mjs';
 import {resolveCategoryId} from '../lib/processing/category-resolver.ts';
 
 const require = createRequire(import.meta.url);
@@ -101,22 +101,40 @@ const MOCK_REGISTRY = [
     location_count: 1,
     raw_category: 'nse_eq_name',
   },
+  {
+    alias_norm: 'vyapar',
+    display_name: 'Vyapar',
+    match_mode: 'exact',
+    direction: 'dr',
+    country_code: 'IN',
+    region: 'APAC',
+    personal_category: 'Software & SaaS',
+    ca_category: 'Software & SaaS',
+    mcc_code: '5734',
+    source: 'overture_in',
+    confidence: 0.9,
+    location_count: 20,
+    raw_category: 'software',
+  },
 ];
 
-test('Tier 1 beats Tier 2, Tier 2 resolves misses + ISIN without LLM, NEFT bank credit & vyapar pass to Tier 3', async () => {
+test('resolveSemanticPipelineMode defaults to grounded_ai and honors short_circuit', () => {
+  assert.equal(resolveSemanticPipelineMode({}), 'grounded_ai');
+  assert.equal(resolveSemanticPipelineMode({SEMANTIC_PIPELINE_MODE: 'short_circuit'}), 'short_circuit');
+  assert.equal(resolveSemanticPipelineMode({SEMANTIC_PIPELINE_MODE: 'GROUNDED_AI'}), 'grounded_ai');
+});
+
+test('grounded_ai sends ALL rows with compact ref/t1 hints, omits empty hints, and guards AI hallucinations', async () => {
   let rpcCalls = 0;
   let llmReceived = [];
   let diag = null;
 
   const rows = [
-    // Tier 1 hits (must never be overridden by Tier 2 or sent to Tier 3)
     {direction: 'debit', rawNarration: 'BLKIFT/10012026/INTERNAL', amount: 1000},
     {direction: 'credit', rawNarration: 'UPI/REV/999888777666/ZERODHA/HDFC/zerodhabro/001', amount: 500},
     {direction: 'credit', rawNarration: 'REF/POS-VISA/123456/SAMPLE RETAIL', amount: 250},
-    // Tier 2 hits (must be resolved by registry and excluded from Tier 3 payload)
     {direction: 'debit', rawNarration: 'UPI/DR/111222333444/SAMPLEBISTRO/HDFC/samplebistro/01', amount: 420},
     {direction: 'credit', rawNarration: 'CR/SAMPLEMOTORS/INE208A01029000123', amount: 180},
-    // Tier 3 misses (plain NEFT credit matching listed name; aggregator-only vyapar.)
     {direction: 'credit', rawNarration: 'NEFT/CR/12345/SAMPLE BANK INDIA/TRANSFER', amount: 9000, paymentRail: 'neft'},
     {direction: 'debit', rawNarration: 'UPI/DR/123/SHOP/HDFC/vyapar.999@hdfcbank/UPI', amount: 300},
   ];
@@ -134,6 +152,7 @@ test('Tier 1 beats Tier 2, Tier 2 resolves misses + ISIN without LLM, NEFT bank 
     catalogue: CATALOGUE,
     workspaceType: 'personal',
     country: 'IN',
+    mode: 'grounded_ai',
     registryDb,
     tier1Classify: (inputRows, wt) =>
       classifyStatementRowsTier1({
@@ -146,62 +165,63 @@ test('Tier 1 beats Tier 2, Tier 2 resolves misses + ISIN without LLM, NEFT bank 
         workspaceType: wt,
         categories: TIER1_CATS,
       }),
-    llmClassify: async (remainingRows) => {
-      llmReceived = remainingRows;
-      return remainingRows.map((_, i) => ({
-        index: i,
-        category: 'Transfers',
-        categorySlug: 'transfers',
-        title: 'LLM Classified Row',
-        counterparty: null,
-        evidence: 'llm',
-        kind: 'transfer',
-        isP2p: true,
-        confidence: 0.72,
-        reviewReason: null,
-        model: 'test-llm',
-      }));
+    llmClassify: async (allRows) => {
+      llmReceived = allRows;
+      // Simulate classic Gemma 4 hallucinations on rows 0, 1, 2
+      return [
+        {index: 0, category: 'Groceries', categorySlug: 'groceries', title: 'Blinkit Order', counterparty: 'Blinkit', kind: 'expense', isP2p: false, confidence: 0.85, model: 'test-llm'},
+        {index: 1, category: 'Investments', categorySlug: 'investments', title: 'Card Refund From Zerodha', counterparty: 'Zerodha', kind: 'transfer', isP2p: false, confidence: 0.9, model: 'test-llm'},
+        {index: 2, category: 'Shopping', categorySlug: 'shopping', title: 'Sample Retail', counterparty: 'Sample Retail', kind: 'expense', isP2p: false, confidence: 0.8, model: 'test-llm'},
+        {index: 3, category: 'Food & Dining', categorySlug: 'food-dining', title: 'UPI Payment To Sample Bistro', counterparty: 'Sample Bistro', kind: 'expense', isP2p: false, confidence: 0.92, model: 'test-llm'},
+        {index: 4, category: 'Dividends & Returns', categorySlug: 'dividends-and-returns', title: 'NACH Dividend Credit From Sample Motors', counterparty: 'Sample Motors', kind: 'income', isP2p: false, confidence: 0.98, model: 'test-llm'},
+        {index: 5, category: 'Transfers', categorySlug: 'transfers', title: 'NEFT Transfer From Sample Bank India', counterparty: 'Sample Bank India', kind: 'transfer', isP2p: false, confidence: 0.88, model: 'test-llm'},
+        {index: 6, category: 'Transfers', categorySlug: 'transfers', title: 'UPI Payment To Shop', counterparty: 'Shop', kind: 'transfer', isP2p: true, confidence: 0.7, model: 'test-llm'},
+      ];
     },
     diagnostic: (d) => {
       diag = d;
     },
   });
 
-  // Single batched RPC call for Tier 1 misses only
+  // Single batched RPC call and ALL 7 rows sent to LLM
   assert.equal(rpcCalls, 1);
+  assert.equal(llmReceived.length, rows.length);
   assert.equal(results.length, rows.length);
 
-  // Verify original indices & exact tier outcomes
+  // Compact hints attached where present
+  assert.equal(llmReceived[0].t1.c, 'Transfers');
+  assert.equal(llmReceived[3].ref[0].n, 'Sample Bistro');
+  assert.equal(llmReceived[3].ref[0].c, 'Food & Dining');
+  assert.equal(llmReceived[4].ref[0].m, 'isin');
+  assert.equal(llmReceived[4].ref[0].c, 'Dividends & Returns');
+
+  // Plain NEFT bank credit & vyapar. must NOT get Dividends/aggregator ref hints
+  assert.equal(llmReceived[5].ref, undefined);
+  assert.equal(llmReceived[6].ref, undefined);
+
+  // Contradiction guard caught all 3 simulated hallucinations
   const byIdx = new Map(results.map((r) => [r.index, r]));
   assert.equal(byIdx.get(0).category, 'Transfers');
-  assert.equal(byIdx.get(0).model, 'tier1_deterministic');
+  assert.ok(!/blinkit/i.test(byIdx.get(0).title));
   assert.equal(byIdx.get(1).category, 'Refunds & Reversals');
-  assert.equal(byIdx.get(1).model, 'tier1_deterministic');
+  assert.ok(!/card\s+refund/i.test(byIdx.get(1).title));
+  assert.match(byIdx.get(1).title, /UPI Refund/i);
   assert.equal(byIdx.get(2).category, 'Refunds & Reversals');
-  assert.equal(byIdx.get(2).model, 'tier1_deterministic');
 
-  assert.equal(byIdx.get(3).category, 'Food & Dining');
-  assert.equal(byIdx.get(3).model, 'registry:overture_in');
-  assert.equal(byIdx.get(4).category, 'Dividends & Returns');
-  assert.equal(byIdx.get(4).model, 'registry:nse_equity');
-
-  // Plain NEFT bank credit & vyapar. must NOT hit Tier 2 Dividends/SaaS — sent to Tier 3
-  assert.equal(llmReceived.length, 2);
-  assert.equal(byIdx.get(5).model, 'test-llm');
-  assert.equal(byIdx.get(6).model, 'test-llm');
-
-  // Aggregate diagnostic counts only (no narrations or PII)
-  assert.equal(diag.tier1_hits, 3);
-  assert.equal(diag.registry_hits, 2);
-  assert.equal(diag.llm_rows, 2);
+  // Aggregate telemetry
+  assert.equal(diag.mode, 'grounded_ai');
+  assert.equal(diag.rows_total, 7);
+  assert.equal(diag.llm_rows, 7);
+  assert.equal(diag.guard_corrections, 3);
+  assert.equal(diag.registry_hint_rows, 2);
   assert.equal(diag.registry_failed, false);
-  assert.ok(!('rawNarration' in diag));
 });
 
-test('Tier 2 RPC timeout/error fails open to Tier 3 without throwing or dropping rows', async () => {
+test('grounded_ai omits ref/t1 when empty and fails open on RPC timeout', async () => {
   let diag = null;
+  let llmReceived = [];
   const rows = [
-    {direction: 'debit', rawNarration: 'UPI/DR/111222333444/SAMPLEBISTRO/HDFC/samplebistro/01', amount: 420},
+    {direction: 'debit', rawNarration: 'UPI/DR/111222333444/UNKNOWN/HDFC/unknown/01', amount: 420},
   ];
   const slowDb = {
     async rpc() {
@@ -212,30 +232,62 @@ test('Tier 2 RPC timeout/error fails open to Tier 3 without throwing or dropping
   const results = await classifyStage8WithRegistry({
     rows,
     catalogue: CATALOGUE,
+    mode: 'grounded_ai',
     registryDb: slowDb,
     registryTimeoutMs: 20,
-    tier1Classify: () => [{categoryName: null, merchantName: null, transactionLabel: '', paymentRail: 'upi', categoryConfidence: null, categoryRationale: null}],
-    llmClassify: async (remaining) =>
-      remaining.map((_, i) => ({
-        index: i,
-        category: 'Food & Dining',
-        categorySlug: 'food-dining',
-        title: 'Fallback LLM Row',
-        counterparty: null,
-        evidence: 'llm',
-        kind: 'expense',
-        isP2p: false,
-        confidence: 0.8,
-        reviewReason: null,
-        model: 'test-llm',
-      })),
+    tier1Classify: () => [{categoryName: null, merchantName: null, transactionLabel: '', paymentRail: '', categoryConfidence: null, categoryRationale: null}],
+    llmClassify: async (allRows) => {
+      llmReceived = allRows;
+      return [{index: 0, category: 'Food & Dining', categorySlug: 'food-dining', title: 'Fallback', counterparty: null, kind: 'expense', isP2p: false, confidence: 0.7, model: 'test-llm'}];
+    },
     diagnostic: (d) => {
       diag = d;
     },
   });
   assert.equal(results.length, 1);
-  assert.equal(results[0].model, 'test-llm');
+  assert.equal(llmReceived.length, 1);
+  assert.equal(llmReceived[0].ref, undefined);
+  assert.equal(llmReceived[0].t1, undefined);
   assert.equal(diag.registry_failed, true);
-  assert.equal(diag.registry_hits, 0);
+  assert.equal(diag.llm_rows, 1);
+});
+
+test('short_circuit mode preserves 9fe22532 Tier 1 -> Tier 2 -> Tier 3 short-circuiting', async () => {
+  let llmReceived = [];
+  let diag = null;
+  const rows = [
+    {direction: 'debit', rawNarration: 'BLKIFT/10012026/INTERNAL', amount: 1000},
+    {direction: 'debit', rawNarration: 'UPI/DR/111222333444/SAMPLEBISTRO/HDFC/samplebistro/01', amount: 420},
+    {direction: 'credit', rawNarration: 'NEFT/CR/12345/SAMPLE BANK INDIA/TRANSFER', amount: 9000, paymentRail: 'neft'},
+  ];
+  const registryDb = {
+    async rpc() {
+      return {data: MOCK_REGISTRY, error: null};
+    },
+  };
+  const results = await classifyStage8WithRegistry({
+    rows,
+    catalogue: CATALOGUE,
+    mode: 'short_circuit',
+    registryDb,
+    tier1Classify: (inputRows, wt) =>
+      classifyStatementRowsTier1({
+        rows: inputRows.map((r) => ({description: r.rawNarration, direction: r.direction, amount: r.amount, payment_rail: r.paymentRail ?? null})),
+        workspaceType: wt,
+        categories: TIER1_CATS,
+      }),
+    llmClassify: async (remaining) => {
+      llmReceived = remaining;
+      return remaining.map((_, i) => ({index: i, category: 'Transfers', categorySlug: 'transfers', title: 'LLM', counterparty: null, kind: 'transfer', isP2p: false, confidence: 0.7, model: 'test-llm'}));
+    },
+    diagnostic: (d) => {
+      diag = d;
+    },
+  });
+  assert.equal(results.length, 3);
+  assert.equal(llmReceived.length, 1);
+  assert.equal(diag.mode, 'short_circuit');
+  assert.equal(diag.tier1_hits, 1);
+  assert.equal(diag.registry_hits, 1);
   assert.equal(diag.llm_rows, 1);
 });
