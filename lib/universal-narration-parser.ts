@@ -85,7 +85,18 @@ const KNOWN_BRAND_ALIASES: Array<[RegExp, string]> = [
   [/\bola(?:\s*(?:cabs|money|electric))?\b/i, 'Ola'],
   [/\birctc\b/i, 'IRCTC'],
   [/\bzerodha(?:\s*broking\w*)?\b/i, 'Zerodha'],
+  [/\b(?:raise\.?[rp]|raise\s*securities)\b/i, 'Raise Securities'],
+  [/\bhdfc\s*securities\b/i, 'HDFC Securities'],
   [/\bgroww\b/i, 'Groww'],
+  [/\b(?:bpcl|bharat\s*petroleum)\b/i, 'Bharat Petroleum'],
+  [/\b(?:iocl|indian\s*oil)\b/i, 'Indian Oil'],
+  [/\b(?:h&m|hennesn)\b/i, 'H&M'],
+  [/\bbdpg2\.?i\b/i, 'IRCTC'],
+  [/\bidfy\b/i, 'IDfy'],
+  [/\bblue\s*dar(?:t)?\b/i, 'Blue Dart'],
+  [/\btrae\b/i, 'Trae AI'],
+  [/\blovable\b/i, 'Lovable'],
+  [/\bgoogle\s*cloud\b/i, 'Google Cloud'],
   [/\bcred(?:\s*club|\.club)?\b/i, 'CRED'],
   [/\bairtel(?:\s*(?:prepaid|postpaid|payments|broadband|xstream))?\b/i, 'Airtel'],
   [/\b(?:jio\s*prepaid|jiofiber|jiomart|air\s*fiber|jio)\b/i, 'Jio'],
@@ -129,7 +140,7 @@ const GATEWAY_PREFIXES: Array<[RegExp, string]> = [
   [/^(?:SP|SHOPIFY)\s*[*:-]\s*/i, 'Shopify'],
   [/^(?:GOOG|GOOGLE)\s*[*:-]\s*/i, 'Google'],
   [/^(?:APPLE\.COM\/BILL|APL)\s*[*:-]?\s*/i, 'Apple'],
-  [/^(?:AMZN\s*MKTP|AMAZON)\s*[*:-]?\s*/i, 'Amazon'],
+  [/^(?:AMZN\s*MKTP|AMAZON)\s*[*:-]\s*/i, 'Amazon'],
   [/^(?:IND|PAY|ECOM|VISA|MASTERCARD|RUPAY)\s*[*:-]\s*/i, 'Card Network'],
 ];
 
@@ -175,7 +186,18 @@ const MERCHANT_COMPLETIONS: Array<{ pattern: RegExp; name: string; category: str
   { pattern: /\bdirectorte\s*of\s*educ\w*\b/i, name: 'Directorate of Education', category: 'Education' },
   { pattern: /\blicpginew\b/i, name: 'LIC Insurance', category: 'Insurance' },
   { pattern: /\bzerodha\b/i, name: 'Zerodha', category: 'Investments' },
+  { pattern: /\b(?:raise\.?[rp]|raise\s*securities)\b/i, name: 'Raise Securities', category: 'Investments' },
+  { pattern: /\bhdfc\s*securities\b/i, name: 'HDFC Securities', category: 'Investments' },
   { pattern: /\bgroww\b/i, name: 'Groww', category: 'Investments' },
+  { pattern: /\b(?:bpcl|bharat\s*petroleum)\b/i, name: 'Bharat Petroleum', category: 'Transport' },
+  { pattern: /\b(?:iocl|indian\s*oil)\b/i, name: 'Indian Oil', category: 'Transport' },
+  { pattern: /\b(?:h&m|hennesn)\b/i, name: 'H&M', category: 'Shopping' },
+  { pattern: /\bbdpg2\.?i\b/i, name: 'IRCTC', category: 'Transport' },
+  { pattern: /\bidfy\b/i, name: 'IDfy Verification (Penny Drop)', category: 'Other' },
+  { pattern: /\bblue\s*dar(?:t)?\b/i, name: 'Blue Dart', category: 'Business Purchases' },
+  { pattern: /\btrae\b/i, name: 'Trae AI', category: 'Software & SaaS' },
+  { pattern: /\blovable\b/i, name: 'Lovable', category: 'Software & SaaS' },
+  { pattern: /\bgoogle\s*cloud\b/i, name: 'Google Cloud', category: 'Software & SaaS' },
   { pattern: /\bfyers(?:\s*se(?:curit\s*ies|curities)?)?(?=\b|[\s/])/i, name: 'Fyers Securities', category: 'Investments' },
   { pattern: /\bmstock\w*\b/i, name: 'mStock (Mirae Asset)', category: 'Investments' },
   { pattern: /\bmirae\s*asset(?:\s*capital(?:\s*markets)?)?\b/i, name: 'Mirae Asset Capital Markets', category: 'Investments' },
@@ -954,7 +976,38 @@ function isolateCounterpartyAndLabelCore(
     };
   }
 
-  // 2. Self / Own Account Transfer
+  // 2. Self / Own Account Transfer & BLKIFT / IFT / FIN_IFT Internal Bank Transfers
+  if (/^(?:BLKIFT|FIN[_\s-]*IFT|IFT)[/|: -]/i.test(strippedWrapper)) {
+    const body = strippedWrapper.replace(/^(?:BLKIFT|FIN[_\s-]*IFT|IFT)[/|: -]+/i, '');
+    const parts = body.split(/[/|]+/).map(cleanSpace).filter((p) => p && !/^\d{6,18}$/.test(p) && !ROUTING_NOISE_RE.test(p));
+    const emiLoan = /emi\s*debit/i.test(source);
+    const cleaned = parts.length > 0 ? cleanCounterpartyPreserveSuffix(parts[0]).name : null;
+    const party = emiLoan ? 'Loan Account (EMI Adjustment)' : cleaned || 'Internal Account';
+    return {
+      merchantName: party,
+      transactionLabel: isCredit ? `Internal Bank Transfer From ${party}` : `Internal Bank Transfer To ${party}`,
+      rail: 'internet_banking',
+      gateway: null,
+      reference: refMatch,
+      isP2pCandidate: false,
+      isInternalTransfer: !emiLoan,
+    };
+  }
+  if (/^BILLPAY[/|: -]/i.test(strippedWrapper)) {
+    const body = strippedWrapper.replace(/^BILLPAY[/|: -]+/i, '');
+    const parts = body.split(/[/|]+/).map(cleanSpace).filter((p) => p && !/^\d{6,18}$/.test(p) && !ROUTING_NOISE_RE.test(p));
+    const cleaned = parts.length > 0 ? cleanCounterpartyPreserveSuffix(parts[0]).name : null;
+    const party = cleaned || 'Biller';
+    return {
+      merchantName: party,
+      transactionLabel: isCredit ? `Bill Payment Refund From ${party}` : `Bill Payment To ${party}`,
+      rail: 'bbps',
+      gateway: null,
+      reference: refMatch,
+      isP2pCandidate: false,
+      isInternalTransfer: false,
+    };
+  }
   if (/\b(?:own\s*a\/?c|self[- ]?transfer|internal\s+transfer|between\s+own\s+accounts?)\b/i.test(source)) {
     const acctMatch = source.match(/(?:a\/c|acct|account)\s*(?:no\.?\s*)?([X*x•]*\d{3,6})\b/i);
     const acct = acctMatch ? `Account •••• ${acctMatch[1].slice(-4)}` : 'Own Account';
@@ -1132,17 +1185,19 @@ function isolateCounterpartyAndLabelCore(
     const tokens = (body.includes('/') ? body.split('/') : body.includes('|') ? body.split('|') : body.includes(':') ? body.split(':') : body.split('-'))
       .map(cleanSpace)
       .filter(Boolean);
+    const isUpiReversal = /^UPI(?:AB|AR)?[/|:-]+(?:REV|REF)\b/i.test(strippedWrapper) || /\b(?:REV|REF|REVERSAL|REFUND)\b/i.test(tokens.slice(0, 2).join(' '));
     const filtered = tokens.filter(
       (t) =>
-        !/^(?:DR|CR|DEBIT|CREDIT|P2M|P2P|P2A|UPI|UPIAB|UPIAR|NA|N\/A)$/i.test(t) &&
+        !/^(?:DR|CR|DEBIT|CREDIT|P2M|P2P|P2A|UPI|UPIAB|UPIAR|REV|REF|REVERSAL|REFUND|NA|N\/A)$/i.test(t) &&
         !/^[A-Z]{4}0[A-Z0-9]{6}$/i.test(t) &&
         !BANK_SHORTCODES.has(t.toUpperCase())
     );
     const rrn = filtered.find((t) => /^\d{10,18}$/.test(t)) ?? refMatch;
     const textTokens = filtered.filter((t) => !/^\d{6,18}$/.test(t) && !/^\d{1,2}:\d{2}(?::\d{2})?$/.test(t) && !/^UPI[- :]?\d+$/i.test(t));
 
+    const qrAggRe = /^(?:vyapar|paytmqr|bharatp|bharatpe|mswipe|pinelab|pinelabs|atomtechno)\.?$/i;
     const handleToken = textTokens.find((t) => t.includes('@'));
-    const nonHandleTokens = textTokens.filter((t) => !t.includes('@') && !isLikelyGenericUpiRemark(t));
+    const nonHandleTokens = textTokens.filter((t) => !t.includes('@') && !isLikelyGenericUpiRemark(t) && !qrAggRe.test(t));
     const primaryToken = nonHandleTokens[0] ?? '';
 
     let resolvedName: string | null = null;
@@ -1152,9 +1207,19 @@ function isolateCounterpartyAndLabelCore(
       resolvedName = cleaned.name;
       resolvedGateway = cleaned.gateway;
     }
+    if (!resolvedName && nonHandleTokens.length > 1) {
+      for (let i = 1; i < nonHandleTokens.length; i++) {
+        const cleaned = cleanCounterpartyPreserveSuffix(nonHandleTokens[i]);
+        if (cleaned.name) {
+          resolvedName = cleaned.name;
+          resolvedGateway = cleaned.gateway;
+          break;
+        }
+      }
+    }
     if (!resolvedName && handleToken) {
       const local = handleToken.split('@')[0].replace(VPA_SUFFIX_STRIP_RE, '').replace(/\d+$/, '').replace(/[._-]+/g, ' ').trim();
-      if (local && !/^\d+$/.test(local)) {
+      if (local && !/^\d+$/.test(local) && !qrAggRe.test(local)) {
         const cleaned = cleanCounterpartyPreserveSuffix(local);
         resolvedName = cleaned.name;
         resolvedGateway = cleaned.gateway;
@@ -1168,13 +1233,18 @@ function isolateCounterpartyAndLabelCore(
         ) ||
           KNOWN_BRAND_ALIASES.some(([rx]) => rx.test(resolvedName)))
     );
+    const label = isUpiReversal
+      ? `UPI Refund From ${party}`
+      : isCredit
+        ? `UPI Payment From ${party}`
+        : `UPI Payment To ${party}`;
     return {
       merchantName: party,
-      transactionLabel: isCredit ? `UPI Payment From ${party}` : `UPI Payment To ${party}`,
+      transactionLabel: label,
       rail: 'upi',
       gateway: resolvedGateway,
       reference: rrn,
-      isP2pCandidate: !hasBusinessCue && !/\bP2M\b/i.test(source),
+      isP2pCandidate: !isUpiReversal && !hasBusinessCue && !/\bP2M\b/i.test(source),
       isInternalTransfer: false,
     };
   }
@@ -1273,9 +1343,10 @@ function isolateCounterpartyAndLabelCore(
     const { name, gateway } = cleanCounterpartyPreserveSuffix(parts[0] ?? nachLead[2]);
     const party = name || 'Mandate Counterparty';
     const creditDir = isCredit || /^CR?$/i.test(nachLead[1] ?? '') || /^(?:NACH|ECS|ACH)[-/|: ]+(?:CR|C)\b/i.test(source);
+    const isDividend = creditDir && (/\b(?:DIV|IDV|FIN\s*DIV|INT\s*DIV|INTERIM|FINAL\s*DIV|DIVIDEND)\b/i.test(source) || /\bINE[A-Z0-9]{9}/i.test(source));
     return {
       merchantName: party,
-      transactionLabel: creditDir ? `NACH Credit From ${party}` : `Auto-Debit To ${party}`,
+      transactionLabel: isDividend ? `NACH Dividend Credit From ${party}` : creditDir ? `NACH Credit From ${party}` : `Auto-Debit To ${party}`,
       rail: 'nach',
       gateway,
       reference: refMatch,
@@ -1284,16 +1355,23 @@ function isolateCounterpartyAndLabelCore(
     };
   }
 
-  // 13. Card / POS / Online / ECOM / Gateway-prefixed purchases
-  const cardMatch = source.match(/^(?:PCD\/\d+\/|VPS\/|IPS\/|EBA\/|POS(?:\s+(?:DEBIT|PURCHASE))?[/|: ]+|ECOM[/|: ]+|PRCR[/|: ]+|CARD\s+PURCHASE[/|: ]+|CHECKCARD\s+\d{4}\s+)/i);
+  // 13. Card / POS / POS-VISA / REF/POS-VISA / Online / ECOM / Gateway-prefixed purchases
+  const isRefPos = /^REF\/POS[- ]?VISA\b/i.test(source);
+  const cardMatch = source.match(/^(?:REF\/)?(?:PCD\/\d+\/|VPS\/|IPS\/|EBA\/|POS[- ]?VISA[/|: -]+|POS(?:\s+(?:DEBIT|PURCHASE))?[/|: ]+|ECOM[/|: ]+|PRCR[/|: ]+|CARD\s+PURCHASE[/|: ]+|CHECKCARD\s+\d{4}\s+)/i);
   if (cardMatch || /^(?:RZP|RAZ|RAZORPAY|PYU|PAYU|CASHFREE|BPPY|BILLDESK|CCA|CCAVENUE|PAYTM|PHONEPE|STRIPE)\s*[*:-]/i.test(source)) {
     const rawBody = cardMatch ? source.slice(cardMatch[0].length) : source;
-    const firstPart = rawBody.split(/[/|]/)[0];
-    const { name, gateway } = cleanCounterpartyPreserveSuffix(firstPart);
+    const aggSkipRe = /^(?:razorpay|paytm|paytmqr|cashfree|billdesk|pinelab|pinelabs|mswipe|vyapar|bharatp|bharatpe|atomtechno|ccavenue|payu|phonepe|stripe|adyen|worldpay)\.?$/i;
+    const parts = rawBody.split(/[/|]/).map(cleanSpace).filter(Boolean);
+    const candidatePart =
+      parts.find((p) => !/^\d+$/.test(p) && !aggSkipRe.test(p) && !ROUTING_NOISE_RE.test(p)) ??
+      parts[0] ??
+      '';
+    const { name, gateway } = cleanCounterpartyPreserveSuffix(candidatePart);
     const merchant = name || 'Card Merchant';
+    const isCardCredit = isCredit || isRefPos;
     return {
       merchantName: merchant,
-      transactionLabel: isCredit ? `Card Refund From ${merchant}` : `Card Payment To ${merchant}`,
+      transactionLabel: isCardCredit ? `Card Refund From ${merchant}` : `Card Payment To ${merchant}`,
       rail: 'card',
       gateway,
       reference: refMatch,

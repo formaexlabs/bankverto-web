@@ -1,0 +1,158 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {readFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
+import vm from 'node:vm';
+import ts from 'typescript';
+import {isolateCounterpartyAndLabel, matchKnownMerchant} from '../lib/universal-narration-parser.ts';
+import {transactionMeaning} from '../lib/transaction-meaning.ts';
+import {resolveCategoryId} from '../lib/processing/category-resolver.ts';
+
+const require = createRequire(import.meta.url);
+
+function loadTier1Classifier() {
+  const parserExports = ts.transpileModule(
+    readFileSync(new URL('../lib/universal-narration-parser.ts', import.meta.url), 'utf8'),
+    {compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true}},
+  ).outputText;
+  const parserMod = {exports: {}};
+  vm.runInNewContext(parserExports, {
+    module: parserMod,
+    exports: parserMod.exports,
+    require: (id) => {
+      if (id === './transaction-intelligence.mjs') return require('../lib/transaction-intelligence.mjs');
+      return require(id);
+    },
+  });
+
+  const source = readFileSync(new URL('../lib/processing/tier1-classifier.ts', import.meta.url), 'utf8');
+  const transpiled = ts.transpileModule(source, {
+    compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, esModuleInterop: true},
+  }).outputText;
+  const mod = {exports: {}};
+  vm.runInNewContext(transpiled, {
+    module: mod,
+    exports: mod.exports,
+    require: (id) => {
+      if (id === '../universal-narration-parser') return parserMod.exports;
+      if (id === './category-resolver') return {resolveCategoryId};
+      return require(id);
+    },
+  });
+  return mod.exports.classifyStatementRowsTier1;
+}
+
+const classifyStatementRowsTier1 = loadTier1Classifier();
+
+const CATEGORIES = [
+  {id: 'c-groc', name: 'Groceries', kind: 'expense'},
+  {id: 'c-food', name: 'Food & Dining', kind: 'expense'},
+  {id: 'c-shop', name: 'Shopping', kind: 'expense'},
+  {id: 'c-tran', name: 'Transport', kind: 'expense'},
+  {id: 'c-util', name: 'Utilities', kind: 'expense'},
+  {id: 'c-saas', name: 'Software & SaaS', kind: 'expense'},
+  {id: 'c-inv', name: 'Investments', kind: 'transfer'},
+  {id: 'c-div', name: 'Dividends & Returns', kind: 'income'},
+  {id: 'c-int', name: 'Interest Income', kind: 'income'},
+  {id: 'c-ref', name: 'Refunds & Reversals', kind: 'transfer'},
+  {id: 'c-trf', name: 'Transfers', kind: 'transfer'},
+  {id: 'c-loan', name: 'Loans & EMIs', kind: 'expense'},
+  {id: 'c-bp', name: 'Business Purchases', kind: 'expense'},
+  {id: 'c-fee', name: 'Fees & Charges', kind: 'expense'},
+  {id: 'c-oth', name: 'Other', kind: 'expense'},
+];
+
+test('(a) BLKIFT never matches Blinkit and parses as internal bank transfer', () => {
+  const iso = isolateCounterpartyAndLabel('BLKIFT/10012026/INTERNAL', 'credit');
+  assert.equal(iso.rail, 'internet_banking');
+  assert.ok(!/blinkit/i.test(iso.transactionLabel));
+  assert.ok(!/^blkift/i.test(iso.transactionLabel));
+
+  const [res] = classifyStatementRowsTier1({
+    rows: [{description: 'BLKIFT/10012026/INTERNAL', direction: 'credit', amount: 5000}],
+    workspaceType: 'personal',
+    categories: CATEGORIES,
+  });
+  assert.equal(res.categoryName, 'Transfers');
+  assert.notEqual(res.categoryName, 'Refunds & Reversals');
+});
+
+test('(b) POS-VISA, REF/POS-VISA, IFT, FIN_IFT, and BILLPAY rails parse cleanly', () => {
+  const pos = isolateCounterpartyAndLabel('POS-VISA/123456/SAMPLE RETAIL MUM', 'debit');
+  assert.equal(pos.rail, 'card');
+  assert.ok(!/^pos-visa/i.test(pos.transactionLabel));
+
+  const refPos = isolateCounterpartyAndLabel('REF/POS-VISA/123456/SAMPLE RETAIL MUM', 'credit');
+  assert.equal(refPos.rail, 'card');
+  assert.match(refPos.transactionLabel, /^Card Refund From /);
+
+  const ift = isolateCounterpartyAndLabel('IFT/999000111/OWN ACCOUNT', 'debit');
+  assert.equal(ift.rail, 'internet_banking');
+  assert.ok(!/^ift\//i.test(ift.transactionLabel));
+
+  const billpay = isolateCounterpartyAndLabel('BILLPAY/112233/BESCOM ELECTRICITY', 'debit');
+  assert.equal(billpay.rail, 'bbps');
+  assert.match(billpay.transactionLabel, /^Bill Payment To /);
+});
+
+test('(c) UPI/REV preserves real broker token and uses UPI Refund From', () => {
+  const iso = isolateCounterpartyAndLabel('UPI/REV/999888777666/ZERODHA/HDFC/zerodhabro/001', 'credit');
+  assert.equal(iso.rail, 'upi');
+  assert.equal(iso.merchantName, 'Zerodha');
+  assert.equal(iso.transactionLabel, 'UPI Refund From Zerodha');
+  assert.ok(!/Card Refund/i.test(iso.transactionLabel));
+
+  const [res] = classifyStatementRowsTier1({
+    rows: [{description: 'UPI/REV/999888777666/ZERODHA/HDFC/zerodhabro/001', direction: 'credit', amount: 1000}],
+    workspaceType: 'personal',
+    categories: CATEGORIES,
+  });
+  assert.equal(res.categoryName, 'Refunds & Reversals');
+});
+
+test('(d) ECOM/<id>/<aggregator>/<merchant> skips numeric ID and aggregator segment', () => {
+  const iso = isolateCounterpartyAndLabel('ECOM/123456789/RAZORPAY/AMAZON INDIA/MUM', 'debit');
+  assert.equal(iso.rail, 'card');
+  assert.equal(iso.merchantName, 'Amazon');
+});
+
+test('(e) NACH dividend, IDfy, FIN_IFT EMI, QR aggregators, and Indian/SaaS brands', () => {
+  const nachDiv = isolateCounterpartyAndLabel('NACH/CR/ACMECORP/INE999A01012/INT DIV', 'credit');
+  assert.equal(nachDiv.rail, 'nach');
+  assert.match(nachDiv.transactionLabel, /^NACH Dividend Credit From /);
+
+  const nachMeaning = transactionMeaning({
+    merchant_raw: 'NACH/CR/ACMECORP/INE999A01012/INT DIV',
+    direction: 'credit',
+    payment_rail: 'nach',
+  });
+  assert.ok(!/auto-debit/i.test(nachMeaning));
+
+  const results = classifyStatementRowsTier1({
+    rows: [
+      {description: 'NACH/CR/ACMECORP/INE999A01012/INT DIV', direction: 'credit', amount: 250},
+      {description: 'IMPS/CR/123456789012/IDFY/PENNY DROP', direction: 'credit', amount: 1},
+      {description: 'FIN_IFT/12345/EMI DEBIT LN009988', direction: 'credit', amount: 3000},
+      {description: 'UPI/DR/111222333444/SHOP/HDFC/vyapar.123@hdfcbank/UPI', direction: 'debit', amount: 450},
+      {description: 'UPI/DR/111222333444/RAISE.R/HDFC/raise.r@axisbank/UPI', direction: 'debit', amount: 2000},
+      {description: 'POS-VISA/1234/BPCL PINELAB MUM', direction: 'debit', amount: 1200},
+      {description: 'UPI/DR/111222333444/IRCTC/SBIN/bdpg2.i@sbi/UPI', direction: 'debit', amount: 750},
+    ],
+    workspaceType: 'personal',
+    categories: CATEGORIES,
+  });
+
+  assert.equal(results[0].categoryName, 'Dividends & Returns');
+  assert.equal(results[1].categoryName, 'Other');
+  assert.equal(results[2].categoryName, 'Loans & EMIs');
+  assert.notEqual(results[3].categoryName, 'Software & SaaS');
+  assert.notEqual(results[3].categoryName, 'Business Purchases');
+  assert.equal(results[4].categoryName, 'Investments');
+  assert.equal(results[5].categoryName, 'Transport');
+  assert.equal(results[6].categoryName, 'Transport');
+
+  assert.equal(matchKnownMerchant('TRAE AI').category, 'Software & SaaS');
+  assert.equal(matchKnownMerchant('LOVABLE DEV').category, 'Software & SaaS');
+  assert.equal(matchKnownMerchant('BLUE DAR EXPRESS').display, 'Blue Dart');
+  assert.equal(matchKnownMerchant('GOOGLE CLOUD').category, 'Software & SaaS');
+});

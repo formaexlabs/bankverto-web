@@ -22,7 +22,7 @@ type DisplayPlan = {
 const PLAN_SUMMARIES: Record<string, string> = {
   personal_free: "Trying Bankverto on 1–2 recent statements.",
   personal_plus: "Salaried professionals tracking monthly spend & subscriptions.",
-  personal_pro: "Freelancers, founders & multi-account households needing Money Assistant & yearly packs.",
+  personal_pro: "Freelancers, founders & multi-account households needing cash-flow reports & yearly packs.",
   ca_free: "Trying Bankverto on a single client folder.",
   ca_solo: "Solo CA or tax consultant managing up to 15 active clients.",
   ca_practice: "Growing CA practice handling full-year books & GST/ITR reviews.",
@@ -45,7 +45,7 @@ function buildHighlights(row: CatalogPlanRow): string[] {
       out.push("Unlimited subscriptions, with Stop tracking and cancellation steps");
       out.push("CSV + Formatted Excel (.xlsx)");
     } else {
-      out.push("Money Assistant, JSON & scheduled exports");
+      out.push("Cash-flow reports, JSON & scheduled exports");
       out.push("CSV + Formatted Excel (.xlsx)");
     }
     return out;

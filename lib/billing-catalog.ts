@@ -162,7 +162,7 @@ export function planFeatureHighlights(plan: CatalogPlanRow): string[] {
       bullets.push('Unlimited subscriptions, stop tracking & cancel guides');
       bullets.push('CSV + Formatted Excel (.xlsx)');
     } else {
-      bullets.push('Money Assistant, JSON & scheduled exports');
+      bullets.push('Cash-flow reports, JSON & scheduled exports');
       bullets.push('CSV + Formatted Excel (.xlsx)');
     }
     return bullets;

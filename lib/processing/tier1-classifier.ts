@@ -310,10 +310,50 @@ export function classifyStatementRowsTier1(params: {
 
     if (
       row.direction === 'credit' &&
-      /\bnach\b/i.test(combinedText) &&
-      /\b(?:div|idv|dividend|int(?:erest)?)\b/i.test(combinedText)
+      /^UPI(?:AB|AR)?[/|:-]+(?:REV|REF)\b/i.test(rawSource)
     ) {
-      const isDiv = /\b(?:div|idv|dividend)\b/i.test(combinedText);
+      const cat = resolveForRow('Refunds & Reversals', row.direction, categories);
+      if (cat) return makeResult(cat, 'deterministic', 0.96, 'Matched UPI reversal / refund credit');
+    }
+
+    if (
+      row.direction === 'credit' &&
+      /^FIN[_\s-]*IFT\b/i.test(rawSource) &&
+      /emi\s*debit/i.test(rawSource)
+    ) {
+      const cat =
+        resolveForRow('Loans & EMIs', row.direction, categories) ??
+        categories.find((c) => c.name === 'Loans & EMIs') ??
+        null;
+      if (cat) return makeResult(cat, 'deterministic', 0.93, 'Matched loan EMI adjustment credit');
+    }
+
+    if (
+      row.direction === 'credit' &&
+      /^(?:BLKIFT|IFT)[/|: -]/i.test(rawSource) &&
+      !/\b(?:REV|REF|REVERSAL|REFUND)\b/i.test(rawSource)
+    ) {
+      const cat = resolveForRow('Transfers', row.direction, categories);
+      if (cat) return makeResult(cat, 'deterministic', 0.92, 'Matched internal bank funds transfer');
+    }
+
+    if (
+      row.direction === 'credit' &&
+      /\bidfy\b/i.test(combinedText)
+    ) {
+      const cat =
+        resolveForRow('Other', row.direction, categories) ??
+        categories.find((c) => c.name === 'Other') ??
+        null;
+      if (cat) return makeResult(cat, 'deterministic', 0.95, 'Matched penny-drop verification credit');
+    }
+
+    if (
+      row.direction === 'credit' &&
+      /\bnach\b/i.test(combinedText) &&
+      (/\b(?:div|idv|dividend|int(?:erest)?)\b/i.test(combinedText) || /\bine[a-z0-9]{9}/i.test(combinedText))
+    ) {
+      const isDiv = /\b(?:div|idv|dividend)\b/i.test(combinedText) || /\bine[a-z0-9]{9}/i.test(combinedText);
       const cat = resolveForRow(isDiv ? 'Dividends & Returns' : 'Interest Income', row.direction, categories);
       if (cat) return makeResult(cat, 'deterministic', 0.94, isDiv ? 'Matched NACH dividend credit' : 'Matched NACH interest credit');
     }
@@ -398,8 +438,10 @@ export function classifyStatementRowsTier1(params: {
       }
     }
 
-    // 4. Universal Indian B2B & retail business suffixes (checked on isolated counterparty first, then raw)
-    const b2bTarget = isolated.counterparty ? `${isolated.counterparty} ${rawSource}` : rawSource;
+    // 4. Universal Indian B2B & retail business suffixes (checked on isolated counterparty first, then raw,
+    // stripping QR aggregator tokens so vyapar./bharatp/mswipe./paytmqr never trigger SaaS or B2B fallback alone)
+    const aggStrippedRaw = rawSource.replace(/\b(?:vyapar|paytmqr|bharatp|bharatpe|mswipe|pinelab|pinelabs)\.?/gi, ' ');
+    const b2bTarget = isolated.counterparty ? `${isolated.counterparty} ${aggStrippedRaw}` : aggStrippedRaw;
     for (const rule of B2B_SUFFIX_RULES) {
       if (rule.pattern.test(b2bTarget)) {
         const targetName = row.direction === 'credit' ? rule.creditCategory : rule.debitCategory;

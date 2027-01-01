@@ -14,7 +14,7 @@ function planBullets(plan:Plan){
  const features:Record<string,string[]>={
   personal_free:['PDF, CSV and image statement imports, including password-protected PDFs','1 personal financial account','Top 3 detected subscriptions & 3 active budgets','Clean CSV export'],
   personal_plus:['Everything in Personal Free','Up to 3 personal bank, card or wallet accounts','Unlimited subscriptions, stop tracking & cancel guides','CSV + Formatted Excel (.xlsx)'],
-  personal_pro:['Everything in Personal Plus','Up to 8 personal financial accounts','Money Assistant, cash-flow summaries & financial reports','Scheduled exports, JSON & Excel (.xlsx)'],
+  personal_pro:['Everything in Personal Plus','Up to 8 personal financial accounts','Cash-flow summaries & financial reports','Scheduled exports, JSON & Excel (.xlsx)'],
   ca_free:['1 client record','PDF, CSV and image imports with transaction and narration review','Basic reconciliation and CSV export','No Tally ledger-mapping exports on Free'],
   ca_solo:['Everything in CA Free','15 client records','Ledger mapping and Tally XML Payment/Receipt vouchers in INR','Custom category rules and practice audit trail'],
   ca_practice:['Everything in Solo','50 client records','Split vouchers, Contra pairing & Suspense Excel round-trip','Larger statement-processing allowance'],
@@ -28,7 +28,7 @@ function publicHighlights(plan:Plan){
  const highlights:Record<string,string[]>={
   personal_free:['PDF, CSV & image imports','Top 3 subscriptions & 3 budgets','Clean CSV export'],
   personal_plus:['Everything in Personal Free','Unlimited subscriptions & cancel guides','CSV & Formatted Excel (.xlsx)'],
-  personal_pro:['Everything in Personal Plus','Money Assistant, cash-flow & reports','Scheduled exports & JSON'],
+  personal_pro:['Everything in Personal Plus','Cash-flow summaries & reports','Scheduled exports & JSON'],
   ca_free:['PDF, CSV & image imports','Transaction review & reconciliation','Clean CSV export'],
   ca_solo:['Everything in CA Free','Ledger mapping & Tally XML INR vouchers','Category rules & practice audit trail'],
   ca_practice:['Everything in CA Solo','Split vouchers, Contra pairing & Suspense round-trip','Higher monthly processing capacity'],

@@ -273,11 +273,14 @@ function transferMerchant(raw:string){
 const railNames:Record<string,string>={
   ach:'ACH transfer',wire:'Wire transfer',sepa:'SEPA transfer',bacs:'BACS transfer',
   faster_payments:'Faster Payments transfer',standing_order:'Standing order payment',
-  direct_debit:'Direct debit payment',nach:'NACH auto-debit',imps:'IMPS transfer',
-  neft:'NEFT transfer',upi:'UPI payment',
+  direct_debit:'Direct debit payment',nach:'NACH transfer',imps:'IMPS transfer',
+  neft:'NEFT transfer',upi:'UPI payment',bbps:'Bill pay',internet_banking:'Internal transfer',
 };
 function railFallback(rail:string|undefined|null,direction:string|undefined|null){
-  const prefix=railNames[(rail||'').toLowerCase()];
+  const r=(rail||'').toLowerCase();
+  if(r==='nach'&&direction==='credit')return 'NACH credit received';
+  if(r==='nach'&&direction==='debit')return 'NACH auto-debit';
+  const prefix=railNames[r];
   if(!prefix)return null;
   if(direction==='credit')return prefix+' received';
   if(direction==='debit')return prefix+' sent';
@@ -314,7 +317,7 @@ export function transactionMeaning(row:TransactionMeaningInput, lens: WorkspaceL
     .replace(/\b[A-Z]{4}0[A-Z0-9]{6}\b/gi,' ')
     .replace(/[\p{L}\p{N}._-]*\d{4,}[\p{L}\p{N}._-]*/gu,' ')
     .replace(/\b\d+(?:[.,]\d+)*\b/g,' ')
-    .replace(/^(?:UPI|IMPS|NEFT|RTGS|POS|PRCR)[ /:-]+/i,'')
+    .replace(/^(?:REF\/)?(?:UPI|IMPS|NEFT|RTGS|BLKIFT|FIN[_\s-]*IFT|IFT|BILLPAY|POS(?:[- ]VISA)?|PRCR)[ /:-]+/i,'')
     .replace(/[/|:]+/g,' ').replace(/\bto\s*$/i,'').replace(/\s+/g,' ').trim();
   const fallback=snippet.length>=3&&!genericAccountingLabel.test(snippet)&&!/^(?:unknown|na|none|not available)$/i.test(snippet)
     && /\p{L}/u.test(snippet)?cleanSavedLabel(snippet.slice(0,64)):directionTitle;
@@ -337,7 +340,7 @@ export function transactionMeaning(row:TransactionMeaningInput, lens: WorkspaceL
     'Bank transfer received','Bank transfer sent','Automated debit','Automated credit',
   ].includes(meaning);
   const genericSaved=/^(?:UPI payment(?: (?:sent|received))?|(?:Bank )?transfer (?:sent|received)|Card purchase|Direct debit payment|Automated (?:debit|credit)|Transaction|Payment (?:sent|received))$/i.test(saved);
-  const structuredDirectional=/^(?:(?:UPI|Card) Payment (?:To|From)|Card Refund From|(?:NEFT|IMPS|RTGS) Transfer (?:To|From)|Auto-Debit To|NACH Credit From|Cheque (?:Paid To|Received From)|ATM Cash Withdrawal|Cash Deposit|Self Transfer (?:To|From)|Term Deposit Sweep (?:To|From) FD|Bank Charges — |Interest Credited|Tax \/ Statutory Payment — )/i.test(saved);
+  const structuredDirectional=/^(?:(?:UPI|Card) Payment (?:To|From)|(?:UPI|Card) Refund From|(?:NEFT|IMPS|RTGS) Transfer (?:To|From)|Auto-Debit To|NACH (?:Dividend )?Credit From|Cheque (?:Paid To|Received From)|ATM Cash Withdrawal|Cash Deposit|Self Transfer (?:To|From)|Internal Bank Transfer (?:To|From)|Bill Payment (?:To|For)|Term Deposit Sweep (?:To|From) FD|Bank Charges — |Interest Credited|Tax \/ Statutory Payment — )/i.test(saved);
   const specificSaved=!cancelled&&!conflict&&saved&&!genericSaved?
     ((row.category_source==='ai'||structuredDirectional)?formatModelTitle(saved):cleanSavedLabel(saved)):null;
   const customDescription=row.manual_description?.trim()||null;
