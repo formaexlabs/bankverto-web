@@ -252,6 +252,27 @@ test('grounded_ai omits ref/t1 when empty and fails open on RPC timeout', async 
   assert.equal(diag.llm_rows, 1);
 });
 
+test('grounded_ai guard restores Loans & EMIs for FIN_IFT + EMI DEBIT even when AI returns Income', async () => {
+  let diag = null;
+  const rows = [
+    {direction: 'credit', rawNarration: 'FIN_IFT/12345/EMI DEBIT LN009988', amount: 3000},
+  ];
+  const results = await classifyStage8WithRegistry({
+    rows,
+    catalogue: CATALOGUE,
+    mode: 'grounded_ai',
+    llmClassify: async () => [
+      {index: 0, category: 'Income', categorySlug: 'income', title: 'Income Credit', counterparty: 'Blinkit', kind: 'income', isP2p: false, confidence: 0.6, model: 'test-llm'},
+    ],
+    diagnostic: (d) => {
+      diag = d;
+    },
+  });
+  assert.equal(results[0].category, 'Loans & EMIs');
+  assert.ok(!/blinkit/i.test(results[0].counterparty));
+  assert.equal(diag.guard_corrections, 1);
+});
+
 test('short_circuit mode preserves 9fe22532 Tier 1 -> Tier 2 -> Tier 3 short-circuiting', async () => {
   let llmReceived = [];
   let diag = null;
