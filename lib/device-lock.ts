@@ -49,10 +49,6 @@ async function saveActiveDeviceToken(userId: string, token: string): Promise<boo
  * Enforces 1 active device per account by revoking all other sessions in Supabase
  * and binding a fresh per-device token in the server-only `user_device_sessions` table
  * plus an HttpOnly cookie.
- *
- * Temporary transition compatibility: also dual-writes `user_metadata.active_device_token`
- * until a follow-up PR migrates `proxy.ts` to read `user_device_sessions`, preventing
- * stale `user_metadata` tokens from kicking newly authenticated devices.
  */
 export async function activateSingleDeviceSession(
   supabase: SupabaseClient,
@@ -68,8 +64,6 @@ export async function activateSingleDeviceSession(
   await Promise.allSettled([
     supabase.auth.signOut({ scope: "others" }),
     resolvedUserId ? saveActiveDeviceToken(resolvedUserId, token) : Promise.resolve(false),
-    // Temporary dual-write so untouched `proxy.ts` stays in sync with the new cookie token.
-    supabase.auth.updateUser({ data: { active_device_token: token } }),
   ]);
   response.cookies.set(DEVICE_LOCK_COOKIE, token, {
     httpOnly: true,

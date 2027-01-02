@@ -26,15 +26,22 @@ function compile(file, overrides = {}) {
   assert.match(sql, /GRANT SELECT,\s*INSERT,\s*UPDATE,\s*DELETE ON TABLE public\.user_device_sessions TO service_role/i);
   assert.doesNotMatch(sql, /CREATE POLICY/i, 'server-only table must have no direct client policies');
 
-  // 2. Verify lib/device-lock.ts writes server-only table and temporarily dual-writes user_metadata for proxy.ts
+  // 2. Verify lib/device-lock.ts uses server-only table as sole source of truth (no user_metadata dual-write)
   const deviceLockSrc = fs.readFileSync('lib/device-lock.ts', 'utf8');
   assert.match(deviceLockSrc, /user_device_sessions/, 'must persist in server-only user_device_sessions table');
-  assert.match(deviceLockSrc, /updateUser\(\s*\{\s*data:\s*\{\s*active_device_token:\s*token\s*\}\s*\}\s*\)/, 'temporary dual-write keeps untouched proxy.ts in sync');
+  assert.doesNotMatch(deviceLockSrc, /updateUser\(/, 'temporary user_metadata dual-write must be removed');
+  assert.doesNotMatch(deviceLockSrc, /user_metadata/, 'must not read or write user_metadata for device lock');
+
+  // 2b. Verify proxy.ts reads public.user_device_sessions via getActiveDeviceToken (never user_metadata)
+  const proxySrc = fs.readFileSync('proxy.ts', 'utf8');
+  assert.match(proxySrc, /getActiveDeviceToken\(\s*user\.id\s*\)/, 'proxy.ts must read authoritative token via getActiveDeviceToken');
+  assert.doesNotMatch(proxySrc, /user_metadata/, 'proxy.ts must never read or fall back to user_metadata');
+  assert.doesNotMatch(proxySrc, /active_device_token/, 'proxy.ts must not reference raw active_device_token metadata field');
 
   // 3. Runtime rollout safety: missing row/table fail open; unexpected DB error throws (503 in route)
   const store = new Map();
   let dbError = null;
-  let mirroredToken = null;
+  let updateUserCalled = false;
   const adminClient = {
     from: (table) => {
       assert.equal(table, 'user_device_sessions');
@@ -75,8 +82,8 @@ function compile(file, overrides = {}) {
     auth: {
       signOut: async () => ({ error: null }),
       getUser: async () => ({ data: { user: { id: userA } } }),
-      updateUser: async ({ data }) => {
-        mirroredToken = data?.active_device_token ?? null;
+      updateUser: async () => {
+        updateUserCalled = true;
         return { error: null };
       },
     },
@@ -96,15 +103,162 @@ function compile(file, overrides = {}) {
   await assert.rejects(() => lockMod.getActiveDeviceToken(userA), (err) => err && err.code === '08006');
   dbError = null;
 
-  // Activate device session persists token to server-only table, dual-writes metadata mirror, and sets HttpOnly cookie
+  // Activate device session persists token to server-only table and sets HttpOnly cookie without dual-write
   const res = makeRes();
   const token = await lockMod.activateSingleDeviceSession(fakeSupabase, res, userA);
   assert.equal(await lockMod.getActiveDeviceToken(userA), token);
-  assert.equal(mirroredToken, token);
+  assert.equal(updateUserCalled, false, 'activateSingleDeviceSession must not dual-write user_metadata');
   assert.equal(res._cookies.get(lockMod.DEVICE_LOCK_COOKIE).value, token);
   assert.equal(res._cookies.get(lockMod.DEVICE_LOCK_COOKIE).options.httpOnly, true);
 
-  console.log('PASS device lock server-only table migration, narrow fail-open, and proxy transition dual-write contract');
+  // 4. Runtime proxy.ts device-lock behavior
+  const prevUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const prevKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://synthetic.supabase.invalid';
+  process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = 'synthetic-publishable-key';
+
+  let mockUser = null;
+  let signOutCalled = 0;
+  let warnLogs = [];
+  const origWarn = console.warn;
+  console.warn = (...args) => warnLogs.push(args.join(' '));
+
+  const makeNextResponse = (kind, extra = {}) => {
+    const headers = new Map();
+    const cookies = new Map();
+    return {
+      kind,
+      ...extra,
+      headers: {
+        set: (k, v) => headers.set(k.toLowerCase(), v),
+        get: (k) => headers.get(k.toLowerCase()),
+      },
+      cookies: {
+        set: (k, v, o) => cookies.set(k, { value: v, options: o }),
+        get: (k) => cookies.get(k),
+      },
+      _cookies: cookies,
+    };
+  };
+
+  const proxyMod = compile('proxy.ts', {
+    '@/lib/security-policy': { securityPolicy: () => "default-src 'self'" },
+    '@supabase/ssr': {
+      createServerClient: () => ({
+        auth: {
+          getUser: async () => ({ data: { user: mockUser } }),
+          signOut: async () => {
+            signOutCalled += 1;
+            return { error: null };
+          },
+        },
+        rpc: async () => ({ data: true, error: null }),
+      }),
+    },
+    'next/server': {
+      NextResponse: {
+        next: () => makeNextResponse('next', { status: 200 }),
+        redirect: (url) => makeNextResponse('redirect', { status: 307, location: url.toString() }),
+        json: (body, init = {}) => makeNextResponse('json', { status: init.status || 200, body }),
+        rewrite: (url) => makeNextResponse('rewrite', { status: 200, location: url.toString() }),
+      },
+    },
+    '@/lib/supabase/cookie-options': { AUTH_COOKIE_OPTIONS: {} },
+    '@/lib/supabase/service-fetch': { serviceFetch: fetch },
+    '@/lib/machine-routes': { isMachineRoute: () => false },
+    '@/lib/navigation': { isProtectedPage: () => true, safeReturnTo: () => '/dashboard' },
+    '@/lib/device-lock': lockMod,
+  });
+
+  const makeReq = (pathname, cookieToken) => {
+    const parsed = new URL(`https://bankverto.invalid${pathname}`);
+    const cloneUrl = () => {
+      const u = new URL(parsed.toString());
+      return u;
+    };
+    const cookieMap = new Map();
+    if (cookieToken) cookieMap.set(lockMod.DEVICE_LOCK_COOKIE, cookieToken);
+    return {
+      method: 'GET',
+      url: parsed.toString(),
+      nextUrl: Object.assign(parsed, { clone: cloneUrl }),
+      headers: new Headers(),
+      cookies: {
+        getAll: () => Array.from(cookieMap.entries()).map(([name, value]) => ({ name, value })),
+        get: (name) => (cookieMap.has(name) ? { name, value: cookieMap.get(name) } : undefined),
+        set: (name, value) => cookieMap.set(name, value),
+      },
+    };
+  };
+
+  try {
+    const userB = '22222222-2222-4222-8222-222222222222';
+    const spoofedToken = 'spoofed-device-token-000000000000';
+    const serverToken = 'server-device-token-111111111111';
+
+    // 4a. Missing row (pre-migration / PGRST116) -> allows request without logout
+    mockUser = { id: userB, user_metadata: { active_device_token: spoofedToken } };
+    store.delete(userB);
+    dbError = { code: 'PGRST116', message: 'no rows found' };
+    signOutCalled = 0;
+    const missingRowRes = await proxyMod.proxy(makeReq('/dashboard', null));
+    assert.equal(missingRowRes.kind, 'next', 'missing row (PGRST116) must not trigger logout');
+    assert.equal(signOutCalled, 0);
+    dbError = null;
+
+    // 4b. Matching server token -> allows request
+    store.set(userB, serverToken);
+    signOutCalled = 0;
+    const matchRes = await proxyMod.proxy(makeReq('/dashboard', serverToken));
+    assert.equal(matchRes.kind, 'next');
+    assert.equal(signOutCalled, 0);
+
+    // 4c. Mismatched server token -> redirects to /login?error=session-replaced
+    signOutCalled = 0;
+    const mismatchPageRes = await proxyMod.proxy(makeReq('/dashboard', 'stale-device-token-999999999999'));
+    assert.equal(mismatchPageRes.kind, 'redirect');
+    assert.match(mismatchPageRes.location, /\/login\?error=session-replaced$/);
+    assert.equal(signOutCalled, 1);
+
+    // 4d. Mismatched server token on API route -> 401 session_replaced
+    signOutCalled = 0;
+    const mismatchApiRes = await proxyMod.proxy(makeReq('/api/accounts', 'stale-device-token-999999999999'));
+    assert.equal(mismatchApiRes.kind, 'json');
+    assert.equal(mismatchApiRes.status, 401);
+    assert.equal(mismatchApiRes.body.code, 'session_replaced');
+    assert.equal(signOutCalled, 1);
+
+    // 4e. Spoofed user_metadata.active_device_token matching cookie CANNOT bypass server-side mismatch
+    mockUser = { id: userB, user_metadata: { active_device_token: spoofedToken } };
+    signOutCalled = 0;
+    const spoofBypassRes = await proxyMod.proxy(makeReq('/dashboard', spoofedToken));
+    assert.equal(spoofBypassRes.kind, 'redirect', 'spoofed user_metadata must not bypass server-side mismatch');
+    assert.match(spoofBypassRes.location, /\/login\?error=session-replaced$/);
+    assert.equal(signOutCalled, 1);
+
+    // 4f. Transient DB/network error -> fail open with structured non-PII warning log (no user_metadata fallback)
+    warnLogs = [];
+    dbError = { code: '08006', message: 'connection failure' };
+    signOutCalled = 0;
+    const transientErrRes = await proxyMod.proxy(makeReq('/dashboard', 'any-cookie-token-123456789012'));
+    assert.equal(transientErrRes.kind, 'next', 'transient DB failure in proxy should fail open for availability');
+    assert.equal(signOutCalled, 0);
+    assert.equal(warnLogs.length, 1, 'transient DB failure must emit structured warning log');
+    const parsedWarn = JSON.parse(warnLogs[0]);
+    assert.equal(parsedWarn.event, 'device_lock_lookup_failed');
+    assert.equal(parsedWarn.code, '08006');
+    assert.equal(parsedWarn.action, 'fail_open');
+    assert.equal(warnLogs[0].includes(userB), false, 'warning log must not contain PII/user id');
+    assert.equal(warnLogs[0].includes(spoofedToken), false, 'warning log must not contain device tokens');
+  } finally {
+    console.warn = origWarn;
+    if (prevUrl === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_URL;
+    else process.env.NEXT_PUBLIC_SUPABASE_URL = prevUrl;
+    if (prevKey === undefined) delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+    else process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = prevKey;
+  }
+
+  console.log('PASS device lock server-only table migration, proxy.ts enforcement, spoof resistance, and dual-write removal contract');
 })().catch((err) => {
   console.error(err);
   process.exitCode = 1;

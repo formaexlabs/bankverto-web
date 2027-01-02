@@ -5,7 +5,7 @@ import { AUTH_COOKIE_OPTIONS } from "@/lib/supabase/cookie-options";
 import { serviceFetch } from "@/lib/supabase/service-fetch";
 import { isMachineRoute } from "@/lib/machine-routes";
 import { isProtectedPage, safeReturnTo } from "@/lib/navigation";
-import { DEVICE_LOCK_COOKIE, clearSingleDeviceCookie } from "@/lib/device-lock";
+import { DEVICE_LOCK_COOKIE, clearSingleDeviceCookie, getActiveDeviceToken } from "@/lib/device-lock";
 
 const publicFastPaths = new Set([
   "/",
@@ -194,10 +194,31 @@ async function handleRequest(request: NextRequest, headers: Headers, supabaseUrl
   const protectedPage = isProtectedPage(path);
 
   if (user && path !== "/api/auth/device-lock" && !path.startsWith("/auth/")) {
-    const activeDeviceToken =
-      typeof user.user_metadata?.active_device_token === "string"
-        ? user.user_metadata.active_device_token
-        : null;
+    // Authoritative server-only lookup (`public.user_device_sessions`).
+    // Never fall back to client-editable auth metadata.
+    // On transient DB/network errors, fail open with a structured non-PII warning log
+    // to preserve app availability while Supabase Auth session validation remains active.
+    let activeDeviceToken: string | null = null;
+    try {
+      activeDeviceToken = await getActiveDeviceToken(user.id);
+    } catch (error) {
+      const code =
+        error && typeof error === "object" && "code" in error && typeof (error as { code?: unknown }).code === "string"
+          ? (error as { code: string }).code
+          : error instanceof Error && error.message === "server_database_unavailable"
+            ? error.message
+            : "unknown";
+      console.warn(
+        JSON.stringify({
+          event: "device_lock_lookup_failed",
+          source: "proxy",
+          code,
+          routeType: path.startsWith("/api/") ? "api" : "page",
+          action: "fail_open",
+        }),
+      );
+      activeDeviceToken = null;
+    }
     const cookieDeviceToken = request.cookies.get(DEVICE_LOCK_COOKIE)?.value || null;
     if (activeDeviceToken && cookieDeviceToken !== activeDeviceToken) {
       await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
