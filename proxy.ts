@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { securityPolicy } from "@/lib/security-policy";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
@@ -56,6 +57,14 @@ function isQuotaExemptReadEndpoint(method: string, path: string): boolean {
     path.startsWith("/api/statements") ||
     /^\/api\/ca\/clients\/[^/]+\/statements/.test(path)
   );
+}
+
+function deviceTokensMatch(expected: string, candidate: string | null): boolean {
+  if (!candidate) return false;
+  const expectedBuf = Buffer.from(expected, "utf8");
+  const candidateBuf = Buffer.from(candidate, "utf8");
+  if (expectedBuf.length !== candidateBuf.length) return false;
+  return timingSafeEqual(expectedBuf, candidateBuf);
 }
 
 export async function proxy(request: NextRequest) {
@@ -220,7 +229,7 @@ async function handleRequest(request: NextRequest, headers: Headers, supabaseUrl
       activeDeviceToken = null;
     }
     const cookieDeviceToken = request.cookies.get(DEVICE_LOCK_COOKIE)?.value || null;
-    if (activeDeviceToken && cookieDeviceToken !== activeDeviceToken) {
+    if (activeDeviceToken && !deviceTokensMatch(activeDeviceToken, cookieDeviceToken)) {
       await supabase.auth.signOut({ scope: "local" }).catch(() => undefined);
       if (path.startsWith("/api/")) {
         const denied = NextResponse.json(

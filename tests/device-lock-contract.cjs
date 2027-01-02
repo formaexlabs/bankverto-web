@@ -35,6 +35,7 @@ function compile(file, overrides = {}) {
   // 2b. Verify proxy.ts reads public.user_device_sessions via getActiveDeviceToken (never user_metadata)
   const proxySrc = fs.readFileSync('proxy.ts', 'utf8');
   assert.match(proxySrc, /getActiveDeviceToken\(\s*user\.id\s*\)/, 'proxy.ts must read authoritative token via getActiveDeviceToken');
+  assert.match(proxySrc, /timingSafeEqual\(/, 'proxy.ts must compare device tokens in constant time');
   assert.doesNotMatch(proxySrc, /user_metadata/, 'proxy.ts must never read or fall back to user_metadata');
   assert.doesNotMatch(proxySrc, /active_device_token/, 'proxy.ts must not reference raw active_device_token metadata field');
 
@@ -213,7 +214,21 @@ function compile(file, overrides = {}) {
     assert.equal(matchRes.kind, 'next');
     assert.equal(signOutCalled, 0);
 
-    // 4c. Mismatched server token -> redirects to /login?error=session-replaced
+    // 4c. Missing/empty cookie when server row exists -> redirects to /login?error=session-replaced (pages) / 401 (/api/*)
+    signOutCalled = 0;
+    const missingCookiePageRes = await proxyMod.proxy(makeReq('/dashboard', null));
+    assert.equal(missingCookiePageRes.kind, 'redirect', 'missing cookie must trigger logout when server token exists');
+    assert.match(missingCookiePageRes.location, /\/login\?error=session-replaced$/);
+    assert.equal(signOutCalled, 1);
+
+    signOutCalled = 0;
+    const missingCookieApiRes = await proxyMod.proxy(makeReq('/api/accounts', ''));
+    assert.equal(missingCookieApiRes.kind, 'json', 'empty cookie must return 401 when server token exists');
+    assert.equal(missingCookieApiRes.status, 401);
+    assert.equal(missingCookieApiRes.body.code, 'session_replaced');
+    assert.equal(signOutCalled, 1);
+
+    // 4d. Mismatched server token -> redirects to /login?error=session-replaced
     signOutCalled = 0;
     const mismatchPageRes = await proxyMod.proxy(makeReq('/dashboard', 'stale-device-token-999999999999'));
     assert.equal(mismatchPageRes.kind, 'redirect');
