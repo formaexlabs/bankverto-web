@@ -186,13 +186,13 @@ async function setOutboxErrorState(
 ) {
   try {
     let query = db.from('transactional_emails').update({
-      last_error_status: state.last_error_status,
+      last_error_status: normalizeHttpStatus(state.last_error_status),
       last_error_class: state.last_error_class,
     });
     if ('id' in filter) {
       query = query.eq('id', filter.id).eq('lease_token', filter.leaseToken);
     } else {
-      query = query.is('sent_at', null);
+      query = query.is('sent_at', null).or(`lease_until.is.null,lease_until.lt.${new Date().toISOString()}`);
       if (filter.userId) query = query.eq('user_id', filter.userId);
     }
     const result = deadline ? await query.abortSignal(deadline) : await query;

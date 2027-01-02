@@ -11,6 +11,7 @@ const makeQuery=(table,payload)=>{
  const q={
   eq:(col,val)=>{filters.push(['eq',col,val]);return q;},
   is:(col,val)=>{filters.push(['is',col,val]);return q;},
+  or:(expr)=>{filters.push(['or',expr]);return q;},
   abortSignal:async()=>{updates.push({table,payload,filters});return {error:updateError};},
  };
  return q;
@@ -104,12 +105,21 @@ m._compile(ts.transpileModule(fs.readFileSync('lib/transactional-mail.ts','utf8'
   await outbox.exports.drainTransactionalOutbox('verified-user');
   assert.deepEqual(updates.at(-1).payload,{last_error_status:null,last_error_class:'timeout'});
 
-  // Missing API key -> missing_api_key (and still throws transactional_email_unavailable)
+  // Missing API key -> missing_api_key on pending non-leased rows only (still throws transactional_email_unavailable)
   delete process.env.RESEND_API_KEY;
   await assert.rejects(()=>outbox.exports.drainTransactionalOutbox('verified-user'),/transactional_email_unavailable/);
-  assert.deepEqual(updates.at(-1).payload,{last_error_status:null,last_error_class:'missing_api_key'});
-  assert.deepEqual(updates.at(-1).filters,[['is','sent_at',null],['eq','user_id','verified-user']]);
+  const mk=updates.at(-1);
+  assert.deepEqual(mk.payload,{last_error_status:null,last_error_class:'missing_api_key'});
+  assert.deepEqual(mk.filters[0],['is','sent_at',null]);
+  assert.equal(mk.filters[1][0],'or');
+  assert.match(mk.filters[1][1],/^lease_until\.is\.null,lease_until\.lt\./);
+  assert.deepEqual(mk.filters[2],['eq','user_id','verified-user']);
   process.env.RESEND_API_KEY='synthetic-resend-key';
+
+  // Out-of-range non-ok HTTP status coerces last_error_status to null
+  global.fetch=async()=>({ok:false,status:999,json:async()=>({})});
+  await outbox.exports.drainTransactionalOutbox('verified-user');
+  assert.deepEqual(updates.at(-1).payload,{last_error_status:null,last_error_class:'unknown_error'});
 
   // Successful retry clears both columns to null
   global.fetch=async()=>Response.json({id:'resend-id-retry'});
