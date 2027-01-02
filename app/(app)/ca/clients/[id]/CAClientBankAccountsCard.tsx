@@ -1,8 +1,10 @@
 "use client";
 import { useMemo, useState, type FormEvent } from "react";
+import Link from "next/link";
 import type { CABankAccount } from "@/lib/ca-bank-accounts";
 import { formatCurrencyDecimal } from "@/lib/decimal-format";
 import { filterBankLedgers, type TallyLedger } from "@/lib/tally-ledgers";
+import { billingDestination } from "@/lib/upgrade-routing";
 import ConfirmAction from "@/app/components/ConfirmAction";
 
 const ACCOUNT_TYPE_LABELS: Record<CABankAccount["account_type"], string> = {
@@ -44,6 +46,7 @@ export default function CAClientBankAccountsCard({
   const [refreshing, setRefreshing] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [planRequired, setPlanRequired] = useState(false);
   const [status, setStatus] = useState("");
 
   const bankLedgerSuggestions = useMemo(() => {
@@ -58,11 +61,16 @@ export default function CAClientBankAccountsCard({
     if (!canManage || refreshing) return;
     setRefreshing(true);
     setError("");
+    setPlanRequired(false);
     setStatus("");
     try {
       const res = await fetch(endpointBase, { cache: "no-store" });
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
+        if (res.status === 403 && body?.code === "plan_required") {
+          setPlanRequired(true);
+          return;
+        }
         throw new Error(body?.error || "Could not load client bank accounts.");
       }
       if (Array.isArray(body.accounts)) {
@@ -110,6 +118,7 @@ export default function CAClientBankAccountsCard({
 
     setSaving(true);
     setError("");
+    setPlanRequired(false);
     setStatus("");
     try {
       const res = await fetch(endpointBase, {
@@ -128,6 +137,10 @@ export default function CAClientBankAccountsCard({
       });
       const body = await res.json().catch(() => ({}));
       if (!res.ok || !body?.account?.id) {
+        if (res.status === 403 && body?.code === "plan_required") {
+          setPlanRequired(true);
+          return;
+        }
         throw new Error(body?.error || "Could not save bank account.");
       }
       onAccountsChange([...accounts, body.account as CABankAccount]);
@@ -145,6 +158,7 @@ export default function CAClientBankAccountsCard({
     if (!canManage || deletingId) return false;
     setDeletingId(account.id);
     setError("");
+    setPlanRequired(false);
     setStatus("");
     try {
       const res = await fetch(
@@ -153,6 +167,10 @@ export default function CAClientBankAccountsCard({
       );
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
+        if (res.status === 403 && body?.code === "plan_required") {
+          setPlanRequired(true);
+          return false;
+        }
         throw new Error(body?.error || "Could not delete bank account.");
       }
       onAccountsChange(accounts.filter((item) => item.id !== account.id));
@@ -213,6 +231,15 @@ export default function CAClientBankAccountsCard({
         </p>
       )}
 
+      {planRequired && (
+        <div className="status-banner warn ca-banner-row" role="alert">
+          <span>Multi-bank accounts require an active CA plan. Upgrade your practice workspace to add or manage multiple bank and OD accounts.</span>
+          <Link href={billingDestination("ca", workspaceId, "plans")} className="capsule-btn capsule-primary capsule-sm">
+            View CA Plans
+          </Link>
+        </div>
+      )}
+
       {error && (
         <div className="status warn" role="alert">
           {error}
@@ -224,6 +251,10 @@ export default function CAClientBankAccountsCard({
           {status}
         </div>
       )}
+
+      <p className="ca-helper-xs">
+        New statements auto-match by IFSC, last 4 digits, or bank name during processing. Statements uploaded before registering an account need to be re-uploaded to bind automatically; run cross-bank Contra auto-pairing from the Ledger Workbench.
+      </p>
 
       {accounts.length === 0 ? (
         <p className="ca-helper-sm">

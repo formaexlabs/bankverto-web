@@ -112,6 +112,9 @@ const { matchBankAccountForStatement } = compile('lib/ca-bank-accounts.ts', {
 assert.equal(matchBankAccountForStatement(accounts, { ifsc: 'SYNB0005678' })?.id, 'acc-od');
 assert.equal(matchBankAccountForStatement(accounts, { accountLast4: '00004321' })?.id, 'acc-current');
 assert.equal(matchBankAccountForStatement(accounts, { filename: 'stmt-8765-dec.pdf' })?.id, 'acc-od');
+assert.equal(matchBankAccountForStatement(accounts, { filename: 'stmt_8765_dec.pdf' })?.id, 'acc-od');
+assert.equal(matchBankAccountForStatement(accounts, { filename: 'HDFC8765.pdf' })?.id, 'acc-od');
+assert.equal(matchBankAccountForStatement(accounts, { filename: 'stmt_18765_dec.pdf' }), null);
 assert.equal(matchBankAccountForStatement(accounts, { bankName: 'Synthetic Bank A' })?.id, 'acc-current');
 assert.equal(matchBankAccountForStatement(accounts, { filename: 'generic_statement.pdf' }), null);
 
@@ -121,6 +124,8 @@ assert(cardSrc.includes('/api/ca/clients/') && cardSrc.includes('/bank-accounts?
 assert(!cardSrc.includes('method: "PATCH"') && !cardSrc.includes('method: "PUT"'), 'does not call unsupported PATCH/PUT methods');
 assert(cardSrc.includes('value="current"') && cardSrc.includes('value="savings"') && cardSrc.includes('value="od_cc"') && cardSrc.includes('value="escrow"'), 'exposes all schema account types');
 assert(cardSrc.includes('canManage') && cardSrc.includes('Read-only'), 'aligns UI mutating controls with API manager guard');
+assert(cardSrc.includes('code === "plan_required"') && cardSrc.includes('billingDestination("ca", workspaceId, "plans")'), 'renders clear plan-upgrade banner on 403 plan_required');
+assert(cardSrc.includes('openingRaw === "" ? null : Number(openingRaw)'), 'blank opening_balance submits null');
 
 const partsSrc = fs.readFileSync('app/(app)/ca/clients/[id]/CAClientWorkspaceParts.tsx', 'utf8');
 assert(!partsSrc.includes('GSTR-2B invoices uploaded yet'), 'no stale GSTR-2B invoice upload claim remains');

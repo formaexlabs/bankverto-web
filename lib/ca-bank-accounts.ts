@@ -53,7 +53,10 @@ export function matchBankAccountForStatement(
     const accIfsc = (acc.ifsc_code ?? '').trim().toUpperCase();
     if (accIfsc && textCorpus.includes(accIfsc)) return acc;
     const accLast4 = (acc.account_number_last4 ?? '').replace(/\D/g, '').slice(-4);
-    if (accLast4.length === 4 && new RegExp(`\\b${accLast4}\\b`).test(textCorpus)) return acc;
+    if (accLast4.length === 4) {
+      const escapedLast4 = accLast4.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      if (new RegExp(`(?<!\\d)${escapedLast4}(?!\\d)`).test(textCorpus)) return acc;
+    }
   }
 
   // 4. Unique bank name match
