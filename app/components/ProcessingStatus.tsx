@@ -2,7 +2,7 @@
 
 import {enrichmentCoverageLabel,enrichmentSecondsRemaining} from '@/lib/enrichment-progress';
 import {useEffect,useId,useMemo,useState} from 'react';
-import {extractionErrorHint,isRecoverableAIProviderError,isExtractionFailure,isLegacyLayoutProviderError} from '@/lib/processing-errors';
+import {extractionErrorHint,recoveryExpiredHint,isRecoverableAIProviderError,isExtractionFailure,isLegacyLayoutProviderError} from '@/lib/processing-errors';
 import {useBrowserClock} from '@/lib/browser-clock';
 import {ageLabel,savedPagesLabel,workerStateLabel,type JobTelemetry} from '@/lib/processing-telemetry';
 import styles from './WorkspaceTasks.module.css';
@@ -129,10 +129,7 @@ function supportingCopy(current:string,attempts:number,errorCode?:string|null,ex
   if(errorCode==='monthly_page_limit_reached'||errorCode==='ca_page_quota_reached')return 'Your monthly page allowance is full. Upgrade your plan to finish processing this statement.';
   if(errorCode==='password_required'||errorCode==='invalid_password')return 'Enter the PDF password provided by your bank to unlock and process this statement.';
   if(errorCode==='recovery_window_expired'){
-   if(expiredFromErrorCode==='password_required'||expiredFromErrorCode==='invalid_password'){
-    return 'This password-protected PDF expired before it was unlocked. Upload a fresh copy and enter its password to process it.';
-   }
-   return 'The temporary source file expired. Upload a fresh copy of the statement to process it.';
+   return recoveryExpiredHint(expiredFromErrorCode);
   }
   if(errorCode==='ledger_write_failed')return "Your statement was read, but a temporary issue interrupted saving. Try again below. This won't use any page credits.";
   const hint=extractionErrorHint(errorCode);

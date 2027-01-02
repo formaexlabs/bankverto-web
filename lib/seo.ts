@@ -74,7 +74,7 @@ export const pricingMetadata = publicPageMetadata({
   path: "/pricing",
   title: "Free & Paid Bank Statement Converter Plans | Bankverto",
   description:
-    "Free bank statement converter (10 pages/month) plus paid INR and USD plans for Personal Finance and CA practices. Export Excel, CSV, JSON, or Tally XML.",
+    "Free bank statement converter (10 pages/month) plus paid INR plans for Personal Finance and CA practices. Export Excel, CSV, JSON, or Tally XML.",
   ogImage: `${PUBLIC_SITE_ORIGIN}/og/pricing.png`,
   ogAlt: "Free & Paid Bank Statement Converter Plans | Bankverto",
 });
@@ -271,7 +271,7 @@ export const pricingPageSchema = {
       operatingSystem: "Web",
       isAccessibleForFree: true,
       description:
-        "Free bank statement converter (10 pages/month) plus paid INR and USD plans for Personal Finance and CA practices supporting Excel, CSV, JSON, and Tally XML.",
+        "Free bank statement converter (10 pages/month) plus paid INR plans for Personal Finance and CA practices supporting Excel, CSV, JSON, and Tally XML.",
       featureList: [
         "Free bank statement converter (10 pages/month) and structured spreadsheet converter",
         "Personal Plus and Personal Pro plans with AI expense categorization and subscription tracking",

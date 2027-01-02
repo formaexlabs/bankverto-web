@@ -294,5 +294,27 @@ console.log('PASS universal narration parser & transactionMeaning across Kotak, 
   const impsName = isolateCounterpartyAndLabel('IMPS/123456789012/ARJUN RAO/HDFC0000123/Transfer', 'debit');
   assert.equal(impsName.merchantName, 'Arjun Rao');
 
+  // Trailing purpose remark stripped only after 2+ word person name (not shop names or single-word tokens)
+  const rentIso = isolateCounterpartyAndLabel('UPI/DR/123456789012/RAMESH KUMAR RENT/HDFC/ramesh/UPI', 'debit');
+  assert.equal(rentIso.merchantName, 'Ramesh Kumar');
+  const rentParsed = parseUniversalNarration('UPI/DR/123456789012/RAMESH KUMAR RENT/HDFC/ramesh/UPI', 'debit');
+  assert.equal(rentParsed?.counterparty, 'Ramesh Kumar');
+  assert.equal(rentParsed?.category, 'Housing');
+
+  const salaryIso = isolateCounterpartyAndLabel('UPI/CR/123456789012/RAMESH KUMAR SALARY/HDFC/ramesh/UPI', 'credit');
+  assert.equal(salaryIso.merchantName, 'Ramesh Kumar');
+  const salaryParsed = parseUniversalNarration('UPI/CR/123456789012/RAMESH KUMAR SALARY/HDFC/ramesh/UPI', 'credit');
+  assert.equal(salaryParsed?.counterparty, 'Ramesh Kumar');
+  assert.equal(salaryParsed?.category, 'Salary & Payroll');
+
+  const rentalHub = isolateCounterpartyAndLabel('UPI/DR/123456789012/RENTAL HUB/HDFC/rentalhub/UPI', 'debit');
+  assert.equal(rentalHub.merchantName, 'Rental Hub');
+  const singleWordPrefix = isolateCounterpartyAndLabel('UPI/DR/123456789012/RAMESH RENT/HDFC/ramesh/UPI', 'debit');
+  assert.equal(singleWordPrefix.merchantName, 'Ramesh Rent');
+  const bizPrefix = isolateCounterpartyAndLabel('UPI/DR/123456789012/ABC MOTORS LOAN/HDFC/abcmotors/UPI', 'debit');
+  assert.equal(bizPrefix.merchantName, 'Abc Motors Loan');
+  const bareRemark = isolateCounterpartyAndLabel('UPI/DR/123456789012/RENT/HDFC/rent/UPI', 'debit');
+  assert.equal(bareRemark.merchantName, 'Rent');
+
   console.log('PASS QA Round 4 universal narration parser polish');
 }

@@ -1,5 +1,5 @@
 'use client';
-import {extractionErrorHint,isExtractionFailure,isLegacyLayoutProviderError,needsSourceConfirmation,needsPrivateSourceReview} from '@/lib/processing-errors';
+import {extractionErrorHint,recoveryExpiredHint,isExtractionFailure,isLegacyLayoutProviderError,needsSourceConfirmation,needsPrivateSourceReview} from '@/lib/processing-errors';
 import {STATEMENT_CURRENCIES} from '@/lib/statement-currencies';
 import {STATEMENT_LANGUAGES} from '@/lib/statement-languages';
 
@@ -281,9 +281,7 @@ export default function StatementProcessing({
         ? 'That password did not unlock the PDF. Check the password from your bank and try again.'
         : 'This PDF is password-protected. Enter the password from your bank to unlock and process it.'
       : recoveryExpired
-        ? (expiredFromErrorCode === 'password_required' || expiredFromErrorCode === 'invalid_password')
-          ? 'This password-protected PDF expired before it was unlocked. Upload a fresh copy and enter its password to process it.'
-          : 'The temporary recovery window for this file has ended. Upload a new copy of the original statement to process it.'
+        ? recoveryExpiredHint(expiredFromErrorCode)
         : ledgerWriteFailed
           ? "Your statement was read, but a temporary issue interrupted saving. Try again below. This won't use any page credits."
           : sourceReview

@@ -90,6 +90,20 @@ function collapseSplitIfscToken(token: string): string {
   return token;
 }
 
+const TRAILING_REMARK_WORDS = /^(?:rent|salary|invoice|reimbursement|loan|emi)$/i;
+const BUSINESS_NAME_WORD_RE = /\b(?:pvt|private|ltd|limited|llp|inc|corp|corporation|enterprises?|traders|industries|associates|logistics|solutions|technologies|infotech|services|pharma|hospital|clinic|hardware|packaging|printers|hub|store|shop|mart|motors|rentals?|finance|bank|trust|agency|builders|developers|consultants?|exports?|imports?|foods|cafe|hotel|restaurant|studio|works|group|company|co|center|centre|mall|plaza|pharmacy|medicals?)\b/i;
+
+function stripTrailingPurposeRemark(tokens: string[]): string[] {
+  if (tokens.length < 3) return tokens;
+  const last = tokens[tokens.length - 1];
+  if (!TRAILING_REMARK_WORDS.test(last)) return tokens;
+  const prefix = tokens.slice(0, -1);
+  const prefixText = prefix.join(' ');
+  if (prefix.length < 2 || BUSINESS_NAME_WORD_RE.test(prefixText)) return tokens;
+  if (!prefix.every((t) => /^[A-Za-z][A-Za-z'.-]*$/.test(t))) return tokens;
+  return prefix;
+}
+
 function stripTrailingSplitOrUnsplitIfsc(tokens: string[]): string[] {
   const out = [...tokens];
   while (out.length > 1) {
@@ -537,13 +551,22 @@ export function parseUniversalNarration(
     const rawPayeeRaw =
       nonHandle ??
       (handle ? handle.split('@')[0].replace(/[-._\d]+/g, ' ').trim() : 'UPI Counterparty');
-    const rawPayee = stripTrailingSplitOrUnsplitIfsc(rawPayeeRaw.split(/\s+/).filter(Boolean)).join(' ').trim() || rawPayeeRaw;
+    const strippedPayeeTokens = stripTrailingSplitOrUnsplitIfsc(rawPayeeRaw.split(/\s+/).filter(Boolean));
+    const trimmedPayeeTokens = stripTrailingPurposeRemark(strippedPayeeTokens);
+    const inlineRemark = trimmedPayeeTokens.length < strippedPayeeTokens.length
+      ? strippedPayeeTokens[strippedPayeeTokens.length - 1]
+      : '';
+    const rawPayee = trimmedPayeeTokens.join(' ').trim() || rawPayeeRaw;
     const remarkTokens = textTokens.filter((t) => t !== nonHandle && t !== handle);
-    const remark = remarkTokens.join(' ').replace(/\s*UPI[- :]?\d+$/i, '').trim();
+    const remark = [inlineRemark, ...remarkTokens].filter(Boolean).join(' ').replace(/\s*UPI[- :]?\d+$/i, '').trim();
 
     const isRefund = /\brefund\b/i.test(remark);
     const tailForCoBrand = [handle ?? '', ...remarkTokens].join(' ');
-    let { display, category, gateway } = matchKnownMerchant(`${rawPayee} ${remark}`);
+    const knownFromCombined = matchKnownMerchant(`${rawPayee} ${remark}`);
+    const knownFromPayee = matchKnownMerchant(rawPayee);
+    let { display, category, gateway } = knownFromCombined.category !== null
+      ? knownFromCombined
+      : knownFromPayee;
     if (/\bgpayrec\b/i.test(source) && direction !== 'credit') {
       display = 'Google Play';
       category = 'Subscriptions';
@@ -1007,7 +1030,9 @@ function cleanCounterpartyPreserveSuffix(
   const rawCleanedTokens = cleaned.split(' ').filter(Boolean);
   const keepMobInShopStem = rawCleanedTokens.length >= 2 && rawCleanedTokens.some((t) => /^\d{1,4}$/.test(t));
   const isNoiseToken = (t: string) => ROUTING_NOISE_RE.test(t) && !(keepMobInShopStem && /^MOB$/i.test(t));
-  const preTokens = stripTrailingSplitOrUnsplitIfsc(rawCleanedTokens.filter((t) => !isNoiseToken(t)));
+  const preTokens = stripTrailingPurposeRemark(
+    stripTrailingSplitOrUnsplitIfsc(rawCleanedTokens.filter((t) => !isNoiseToken(t)))
+  );
   cleaned = preTokens.join(' ').trim();
 
   if (!opts?.preserveTrailingInitial) {

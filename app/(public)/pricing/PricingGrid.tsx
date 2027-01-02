@@ -70,7 +70,7 @@ function buildHighlights(row: CatalogPlanRow): string[] {
     out.push("Multi-line Split Vouchers + Cross-bank Contra auto-pairing");
     out.push("Client Suspense Excel Query & Reply Round-Trip");
   } else {
-    out.push("Firm review sign-off / locking & staff/partner roles");
+    out.push("Firm review sign-off / locking");
     out.push("Scheduled exports & highest-priority processing");
     out.push("Need >200 clients? Contact us");
   }

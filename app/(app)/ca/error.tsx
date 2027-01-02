@@ -40,7 +40,7 @@ export default function CAErrorPage({
           </Link>
           <Link
             className="btn quiet"
-            href="/ca/support"
+            href="/ca/settings?tab=support"
           >
             Contact support
           </Link>

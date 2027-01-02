@@ -6,11 +6,11 @@ import { readBoundedRequestBody, RequestBodyTooLarge } from '@/lib/request-body'
 import { uploadMime } from '@/lib/upload-source';
 import { processingReadiness } from '@/lib/processing-readiness';
 import { deriveUploadDocumentId, validSourceHash, validUploadRequestId } from '@/lib/upload-idempotency';
+import { MAX_UPLOAD_FILE_BYTES } from '@/lib/upload-allowance';
 
 export const maxDuration = 60;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const MAX_SIGNED_UPLOAD_BYTES = 50 * 1024 * 1024;
 
 function sanitizeStorageFilename(filename: string): string {
   return filename.replace(/[^a-zA-Z0-9._-]/g, '_');
@@ -54,10 +54,10 @@ export async function POST(req: Request) {
     uploadMime(fileName) !== mimeType ||
     !Number.isSafeInteger(fileSize) ||
     fileSize < 1 ||
-    fileSize > MAX_SIGNED_UPLOAD_BYTES
+    fileSize > MAX_UPLOAD_FILE_BYTES
   ) {
     return NextResponse.json(
-      { error: 'Invalid file metadata. Choose a supported statement file up to 50 MB.' },
+      { error: 'Invalid file metadata. Choose a supported statement file up to 25 MB.' },
       { status: 400 },
     );
   }

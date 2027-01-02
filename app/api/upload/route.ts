@@ -11,7 +11,6 @@ import {detectPdfEncryption} from '@/lib/pdf-bounded-scan';
 import {deriveUploadDocumentId,validSourceHash,validUploadRequestId} from '@/lib/upload-idempotency';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const MAX_DIRECT_UPLOAD_BYTES = 50 * 1024 * 1024;
 
 export async function POST(req: Request) {
   const s = await createClient();
@@ -79,12 +78,11 @@ export async function POST(req: Request) {
   const byteSize = typeof body?.byteSize === 'number'
     ? body.byteSize
     : (typeof body?.fileSize === 'number' ? body.fileSize : NaN);
-  const maxBytes = typeof body?.storagePath === 'string' ? MAX_DIRECT_UPLOAD_BYTES : MAX_UPLOAD_FILE_BYTES;
   if (!body || !UUID.test(body.documentId || '') || !UUID.test(body.workspaceId || '') ||
       (body.clientId != null && !UUID.test(body.clientId)) || (body.requestId != null && !UUID.test(body.requestId)) ||
       (body.accountId != null && body.accountId !== '' && !UUID.test(body.accountId)) ||
       typeof filename !== 'string' || !filename || filename.length > 240 || typeof body.mimeType !== 'string' || uploadMime(filename) !== body.mimeType ||
-      !Number.isSafeInteger(byteSize) || byteSize < 1 || byteSize > maxBytes ||
+      !Number.isSafeInteger(byteSize) || byteSize < 1 || byteSize > MAX_UPLOAD_FILE_BYTES ||
       typeof body.sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(body.sha256)) {
     return NextResponse.json({error: 'Invalid upload details'}, {status: 400});
   }

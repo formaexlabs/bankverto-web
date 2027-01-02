@@ -132,6 +132,14 @@ export function recoveryExpiredHint(expiredFromErrorCode?: string | null) {
   if (expiredFromErrorCode === "password_required" || expiredFromErrorCode === "invalid_password") {
     return "This password-protected PDF expired before it was unlocked. Upload a fresh copy and enter its password to process it.";
   }
+  const normalized = String(expiredFromErrorCode || "").trim();
+  if (normalized && normalized !== "recovery_window_expired") {
+    const originalHint = EXTRACTION_HINTS[normalized];
+    if (originalHint) {
+      return `Original issue: ${originalHint} ${EXTRACTION_HINTS.recovery_window_expired}`;
+    }
+    return `The recovery window has ended (previous issue: ${normalized}). Upload a new copy of the original statement to process it.`;
+  }
   return EXTRACTION_HINTS.recovery_window_expired;
 }
 

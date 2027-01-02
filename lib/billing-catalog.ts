@@ -188,7 +188,7 @@ export function planFeatureHighlights(plan: CatalogPlanRow): string[] {
     bullets.push('Split vouchers & Cross-bank Contra auto-pairing');
     bullets.push('Client Suspense Excel query round-trip & priority processing');
   } else {
-    bullets.push('Firm review sign-off / locking & staff/partner roles');
+    bullets.push('Firm review sign-off / locking');
     bullets.push('Scheduled exports & highest-priority processing');
     bullets.push('Need >200 clients? Contact us');
   }
