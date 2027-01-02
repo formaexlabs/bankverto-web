@@ -24,3 +24,11 @@ jobs:
       - run: npm run prebuild
       - run: node scripts/ci-build.mjs
       - run: npm run test:csp-runtime
+      - name: Notify IndexNow (non-blocking)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
+        run: |
+          curl --silent --show-error --max-time 10 -X POST "https://api.indexnow.org/indexnow" \
+            -H "Content-Type: application/json; charset=utf-8" \
+            -d '{"host":"bankverto.com","key":"7bb89f01a4da414e9f24580fa3e30da2","keyLocation":"https://bankverto.com/7bb89f01a4da414e9f24580fa3e30da2.txt","urlList":["https://bankverto.com/","https://bankverto.com/ca","https://bankverto.com/personal","https://bankverto.com/pricing","https://bankverto.com/security","https://bankverto.com/privacy","https://bankverto.com/terms"]}' \
+            -w "\nIndexNow HTTP %{http_code}\n" || true

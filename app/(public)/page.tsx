@@ -187,7 +187,7 @@ export default async function HomePage() {
                   Multi-bank TallyPrime XML &amp; Excel exports
                 </h3>
                 <p style={{ margin: "0 0 20px", fontSize: 16, color: "var(--color-muted)" }}>
-                  Map each client&apos;s multi-bank and OD accounts against imported Tally Chart of Accounts, split GST/TDS vouchers, auto-pair Contra transfers, and resolve Suspense A/c via Excel round-trip.
+                  Map each client&apos;s multi-bank and OD accounts against imported Tally Chart of Accounts, split GST/TDS vouchers (CA Practice+), pair Contra transfers across linked accounts, and resolve Suspense A/c via Excel round-trip.
                 </p>
                 <CapsuleButton href="/pricing" variant="primary">
                   Compare Personal &amp; CA pricing

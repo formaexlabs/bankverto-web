@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 
 export const PUBLIC_SITE_ORIGIN = "https://bankverto.com";
 export const PUBLIC_OG_IMAGE = `${PUBLIC_SITE_ORIGIN}/og/home.png`;
-export const HOME_TITLE = "AI Bank Statement Converter to Excel, CSV & JSON | Bankverto";
+export const HOME_TITLE = "AI Bank Statement Converter to Excel, CSV & Tally XML | Bankverto";
 export const HOME_DESCRIPTION =
-  "AI bank statement converter & OCR parser. Convert PDF, scanned, CSV, Excel, OFX & MT940 statements to Excel, CSV, JSON, or Tally XML with balance checks.";
+  "Convert PDF, scanned, password-protected (up to 25 MB), CSV, Excel, OFX & MT940 bank statements to Excel, CSV, JSON, or TallyPrime XML. Start with 10 free pages/mo.";
 const SOCIAL_ALT = HOME_TITLE;
 
 const canonicalBrand = (value: string) => value.replace(/\bBankVerto\b/g, "Bankverto");
@@ -54,29 +54,29 @@ export const homeMetadata = publicPageMetadata({
 
 export const caMetadata = publicPageMetadata({
   path: "/ca",
-  title: "CA Bank Statement Converter for TallyPrime | Bankverto",
+  title: "CA Bank Statement Converter for TallyPrime XML | Bankverto",
   description:
-    "Bulk bank statement processing software for Chartered Accountants & bookkeepers. Convert PDF & Excel statements to TallyPrime XML with automated reconciliation.",
+    "Client bank statement processing for Chartered Accountants. Map multi-bank accounts, split GST/TDS vouchers (CA Practice+), pair Contras across linked accounts & export TallyPrime XML.",
   ogImage: `${PUBLIC_SITE_ORIGIN}/og/ca.png`,
-  ogAlt: "CA Bank Statement Converter for TallyPrime | Bankverto",
+  ogAlt: "CA Bank Statement Converter for TallyPrime XML | Bankverto",
 });
 
 export const personalMetadata = publicPageMetadata({
   path: "/personal",
   title: "Personal Finance & Bank Statement Analyzer | Bankverto",
   description:
-    "Analyze bank statements automatically with AI expense categorization, plain-English merchant names, monthly cash flow tracking, and subscription monitoring.",
+    "Turn cryptic UPI, NEFT, IMPS & NACH bank statements into plain-English merchant names, isolated account balances, and recurring subscription tracking. 10 free pages/mo.",
   ogImage: `${PUBLIC_SITE_ORIGIN}/og/personal.png`,
   ogAlt: "Personal Finance & Bank Statement Analyzer | Bankverto",
 });
 
 export const pricingMetadata = publicPageMetadata({
   path: "/pricing",
-  title: "Free & Paid Bank Statement Converter Plans | Bankverto",
+  title: "Pricing — Free (10 Pages/Mo), ₹199 Personal & ₹799 CA | Bankverto",
   description:
-    "Free bank statement converter (10 pages/month) plus paid INR plans for Personal Finance and CA practices. Export Excel, CSV, JSON, or Tally XML.",
+    "Start free with 10 pages/month. Personal Plus from ₹199/mo, Personal Pro ₹399/mo, CA Solo ₹799/mo, CA Practice ₹1,999/mo & CA Firm ₹4,499/mo. Isolated quotas.",
   ogImage: `${PUBLIC_SITE_ORIGIN}/og/pricing.png`,
-  ogAlt: "Free & Paid Bank Statement Converter Plans | Bankverto",
+  ogAlt: "Pricing — Free (10 Pages/Mo), ₹199 Personal & ₹799 CA | Bankverto",
 });
 
 const PLAN_OFFERS = [
@@ -220,7 +220,7 @@ export const caWorkspaceSchema = {
         "Bulk bank statement processing software for Chartered Accountants and accounting practices",
         "Automated bank reconciliation data extraction with 12-month Apr-Mar FY continuity checks",
         "TallyPrime XML import and Excel-to-Tally XML converter with Chart of Accounts (.xml/.xlsx) group validation",
-        "Multi-bank & OD account registry per client with multi-line split vouchers (Bank Charges + GST, TDS, Loan EMIs) & cross-bank Contra auto-pairing",
+        "Multi-bank & OD account registry per client with multi-line split vouchers (GST/TDS, Loan EMIs) & cross-bank Contra pairing across linked accounts (CA Practice+)",
         "Client Suspense Excel Query export and fuzzy-matched reply re-import",
       ],
     },

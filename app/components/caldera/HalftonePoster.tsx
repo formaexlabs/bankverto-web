@@ -72,9 +72,9 @@ export default function HalftonePoster() {
           </div>
 
           <h1 className="display-font hp-title">
-            Bank statements,
+            AI bank statement converter
             <br />
-            turned into clean books
+            to clean books
           </h1>
 
           <p className="hp-lead">

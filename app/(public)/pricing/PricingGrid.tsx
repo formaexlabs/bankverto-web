@@ -130,20 +130,139 @@ export default function PricingGrid({
   const [interval, setInterval] = useState<"monthly" | "yearly">("monthly");
   const readinessReady = initialReadinessReady;
 
-  const plans = buildDisplayPlans(initialPlans, family);
-  const familyPacks = initialPacks
-    .filter((p) => p.active && p.workspace_type === family)
-    .sort((a, b) => a.sort_order - b.sort_order);
-
   const formatPrice = (p: DisplayPlan) => {
     if (p.inrMonthly === 0) return "₹0";
     const val = interval === "yearly" ? p.inrYearly : p.inrMonthly;
     return `₹${val.toLocaleString("en-IN")}`;
   };
 
-  const paygHref = family === "ca"
-    ? (isSignedIn ? "/ca/upgrade" : "/login?next=%2Fca%2Fupgrade")
-    : (isSignedIn ? "/upgrade" : "/login?next=%2Fupgrade");
+  const renderFamilySection = (tabFamily: "personal" | "ca") => {
+    const isVisible = family === tabFamily;
+    const plans = buildDisplayPlans(initialPlans, tabFamily);
+    const familyPacks = initialPacks
+      .filter((p) => p.active && p.workspace_type === tabFamily)
+      .sort((a, b) => a.sort_order - b.sort_order);
+    const paygHref = tabFamily === "ca"
+      ? (isSignedIn ? "/ca/upgrade" : "/login?next=%2Fca%2Fupgrade")
+      : (isSignedIn ? "/upgrade" : "/login?next=%2Fupgrade");
+
+    return (
+      <div
+        key={tabFamily}
+        data-pricing-family={tabFamily}
+        hidden={!isVisible}
+        aria-hidden={!isVisible}
+        style={isVisible ? undefined : { display: "none" }}
+      >
+        {tabFamily === "ca" && interval === "yearly" && (
+          <p className="pg-upi-notice">
+            Annual plans above ₹15,000 are not eligible for UPI AutoPay, and recurring card charges above ₹15,000 typically require authentication (AFA) at renewal unless paid via another supported mandate.
+          </p>
+        )}
+
+        {/* 3 Plan Cards */}
+        <div className="pg-grid">
+          {plans.map((plan) => {
+            const isOrange = plan.featured === "orange";
+            const isViolet = plan.featured === "violet";
+            const panelClass = isOrange
+              ? "caldera-panel-orange pg-card pg-card-featured"
+              : isViolet
+                ? "caldera-panel-violet pg-card pg-card-featured"
+                : "caldera-panel-cream pg-card";
+            const isReversed = isOrange || isViolet;
+            const isFree = plan.inrMonthly === 0;
+            const targetCode = interval === "yearly" ? plan.annualCode : plan.code;
+            const rzpReady = isFree || (interval === "yearly" ? plan.hasAnnualRzpPlan : plan.hasMonthlyRzpPlan);
+
+            return (
+              <motion.div
+                key={plan.code}
+                whileHover={{ y: -2 }}
+                transition={SPRING_MICRO}
+                className={panelClass}
+              >
+                <div>
+                  <div className="pg-card-head">
+                    <h2 className="display-font pg-card-title">{plan.name}</h2>
+                    {plan.badge && (
+                      <span className="caldera-chip-lemon">{plan.badge}</span>
+                    )}
+                  </div>
+
+                  <div className="pg-price-row">
+                    <span className="caldera-proof-number tabular-nums">{formatPrice(plan)}</span>
+                    <span className="pg-price-unit">
+                      {isFree ? "/ forever" : interval === "yearly" ? "/ year" : "/ month"}
+                    </span>
+                  </div>
+
+                  <p className="pg-summary">{plan.summary}</p>
+
+                  <ul className="pg-features">
+                    {plan.features.map((feat) => (
+                      <li key={feat} className="pg-feature">
+                        {feat}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div>
+                  {rzpReady ? (
+                    <CapsuleButton
+                      href={isSignedIn
+                        ? (tabFamily === "ca" ? "/ca/upgrade" : "/upgrade")
+                        : `/signup?plan=${targetCode}`}
+                      variant={isReversed ? "paper" : "primary"}
+                      className="w-full"
+                    >
+                      {isFree ? "Start Free" : `Choose ${plan.name}`}
+                    </CapsuleButton>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled
+                      className={`capsule-btn w-full ${isReversed ? "capsule-paper" : "capsule-secondary"}`}
+                    >
+                      Checkout updating
+                    </button>
+                  )}
+                </div>
+              </motion.div>
+            );
+          })}
+        </div>
+
+        {/* Workspace-Scoped PAYG Packs Strip (Personal & CA) */}
+        {familyPacks.length > 0 && (
+          <div className="caldera-panel-cream pg-payg">
+            <div>
+              <div className="pg-payg-label">
+                One-time extra page packs (12-month validity · Available on Personal &amp; CA plans, including Free · Deducted after monthly quota, FIFO by earliest expiry)
+              </div>
+              <div className="pg-payg-grid">
+                {familyPacks.map((pack) => (
+                  <div key={pack.code} className="pg-payg-card">
+                    <div className="pg-payg-pages">{pack.pages.toLocaleString("en-IN")} Pages</div>
+                    <div className="display-font tabular-nums pg-payg-price">
+                      ₹{Math.round(pack.amount_inr_paise / 100).toLocaleString("en-IN")}
+                    </div>
+                    <div className="pg-payg-rate tabular-nums">{formatPackRate(pack.amount_inr_paise, pack.pages)}</div>
+                    <div style={{ marginTop: 12 }}>
+                      <CapsuleButton href={paygHref} variant="outline" className="w-full">
+                        {isSignedIn ? "Buy in workspace" : "Sign in to buy"}
+                      </CapsuleButton>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
 
   return (
     <div className="pricing-system">
@@ -226,112 +345,8 @@ export default function PricingGrid({
         </div>
       )}
 
-      {family === "ca" && interval === "yearly" && (
-        <p className="pg-upi-notice">
-          Annual plans above ₹15,000 are not eligible for UPI AutoPay, and recurring card charges above ₹15,000 typically require authentication (AFA) at renewal unless paid via another supported mandate.
-        </p>
-      )}
-
-      {/* 3 Plan Cards */}
-      <div className="pg-grid">
-        {plans.map((plan) => {
-          const isOrange = plan.featured === "orange";
-          const isViolet = plan.featured === "violet";
-          const panelClass = isOrange
-            ? "caldera-panel-orange pg-card pg-card-featured"
-            : isViolet
-              ? "caldera-panel-violet pg-card pg-card-featured"
-              : "caldera-panel-cream pg-card";
-          const isReversed = isOrange || isViolet;
-          const isFree = plan.inrMonthly === 0;
-          const targetCode = interval === "yearly" ? plan.annualCode : plan.code;
-          const rzpReady = isFree || (interval === "yearly" ? plan.hasAnnualRzpPlan : plan.hasMonthlyRzpPlan);
-
-          return (
-            <motion.div
-              key={plan.code}
-              whileHover={{ y: -2 }}
-              transition={SPRING_MICRO}
-              className={panelClass}
-            >
-              <div>
-                <div className="pg-card-head">
-                  <h2 className="display-font pg-card-title">{plan.name}</h2>
-                  {plan.badge && (
-                    <span className="caldera-chip-lemon">{plan.badge}</span>
-                  )}
-                </div>
-
-                <div className="pg-price-row">
-                  <span className="caldera-proof-number tabular-nums">{formatPrice(plan)}</span>
-                  <span className="pg-price-unit">
-                    {isFree ? "/ forever" : interval === "yearly" ? "/ year" : "/ month"}
-                  </span>
-                </div>
-
-                <p className="pg-summary">{plan.summary}</p>
-
-                <ul className="pg-features">
-                  {plan.features.map((feat) => (
-                    <li key={feat} className="pg-feature">
-                      {feat}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-
-              <div>
-                {rzpReady ? (
-                  <CapsuleButton
-                    href={isSignedIn
-                      ? (family === "ca" ? "/ca/upgrade" : "/upgrade")
-                      : `/signup?plan=${targetCode}`}
-                    variant={isReversed ? "paper" : "primary"}
-                    className="w-full"
-                  >
-                    {isFree ? "Start Free" : `Choose ${plan.name}`}
-                  </CapsuleButton>
-                ) : (
-                  <button
-                    type="button"
-                    disabled
-                    className={`capsule-btn w-full ${isReversed ? "capsule-paper" : "capsule-secondary"}`}
-                  >
-                    Checkout updating
-                  </button>
-                )}
-              </div>
-            </motion.div>
-          );
-        })}
-      </div>
-
-      {/* Workspace-Scoped PAYG Packs Strip (Personal & CA) */}
-      {familyPacks.length > 0 && (
-        <div className="caldera-panel-cream pg-payg">
-          <div>
-            <div className="pg-payg-label">
-              One-time extra page packs (12-month validity · Available on Personal &amp; CA plans, including Free · Deducted after monthly quota, FIFO by earliest expiry)
-            </div>
-            <div className="pg-payg-grid">
-              {familyPacks.map((pack) => (
-                <div key={pack.code} className="pg-payg-card">
-                  <div className="pg-payg-pages">{pack.pages.toLocaleString("en-IN")} Pages</div>
-                  <div className="display-font tabular-nums pg-payg-price">
-                    ₹{Math.round(pack.amount_inr_paise / 100).toLocaleString("en-IN")}
-                  </div>
-                  <div className="pg-payg-rate tabular-nums">{formatPackRate(pack.amount_inr_paise, pack.pages)}</div>
-                  <div style={{ marginTop: 12 }}>
-                    <CapsuleButton href={paygHref} variant="outline" className="w-full">
-                      {isSignedIn ? "Buy in workspace" : "Sign in to buy"}
-                    </CapsuleButton>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+      {renderFamilySection("personal")}
+      {renderFamilySection("ca")}
     </div>
   );
 }
