@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { headers } from "next/headers";
 import { faqPageSchema, homeMetadata, publicFinancialSoftwareSchema, safeJsonLd } from "@/lib/seo";
 import HalftonePoster from "@/app/components/caldera/HalftonePoster";
 import ProofStrip from "@/app/components/caldera/ProofStrip";
@@ -41,18 +40,15 @@ const HOME_FAQS: readonly FaqItem[] = [
 
 export const metadata = homeMetadata;
 
-export default async function HomePage() {
-  const nonce = (await headers()).get("x-nonce") ?? undefined;
+export default function HomePage() {
   return (
     <>
       <script
         type="application/ld+json"
-        nonce={nonce}
         dangerouslySetInnerHTML={{ __html: safeJsonLd(publicFinancialSoftwareSchema) }}
       />
       <script
         type="application/ld+json"
-        nonce={nonce}
         dangerouslySetInnerHTML={{ __html: safeJsonLd(faqPageSchema(HOME_FAQS)) }}
       />
 

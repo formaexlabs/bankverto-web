@@ -1,4 +1,3 @@
-import { headers } from "next/headers";
 import { breadcrumbSchema, publicPageMetadata, safeJsonLd } from "@/lib/seo";
 import LegalDocumentLayout, { type LegalSection } from "@/app/components/caldera/LegalDocumentLayout";
 
@@ -104,13 +103,11 @@ const securityBreadcrumb = breadcrumbSchema([
   { name: "Security & CA DPA", path: "/security" },
 ]);
 
-export default async function SecurityPage() {
-  const nonce = (await headers()).get("x-nonce") ?? undefined;
+export default function SecurityPage() {
   return (
     <>
       <script
         type="application/ld+json"
-        nonce={nonce}
         dangerouslySetInnerHTML={{ __html: safeJsonLd(securityBreadcrumb) }}
       />
       <LegalDocumentLayout

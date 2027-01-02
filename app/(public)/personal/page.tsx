@@ -1,4 +1,3 @@
-import { headers } from "next/headers";
 import { ArrowDown, Check, User } from "lucide-react";
 import { faqPageSchema, personalMetadata, personalFinanceSchema, safeJsonLd } from "@/lib/seo";
 import { BalanceMathVisual } from "@/app/components/caldera/FeatureVisuals";
@@ -48,18 +47,15 @@ const PERSONAL_FAQS: readonly FaqItem[] = [
 
 export const metadata = personalMetadata;
 
-export default async function PersonalShowcasePage() {
-  const nonce = (await headers()).get("x-nonce") ?? undefined;
+export default function PersonalShowcasePage() {
   return (
     <div className={`${styles.page} ${styles.personalTheme}`}>
       <script
         type="application/ld+json"
-        nonce={nonce}
         dangerouslySetInnerHTML={{ __html: safeJsonLd(personalFinanceSchema) }}
       />
       <script
         type="application/ld+json"
-        nonce={nonce}
         dangerouslySetInnerHTML={{ __html: safeJsonLd(faqPageSchema(PERSONAL_FAQS)) }}
       />
 

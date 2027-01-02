@@ -1,23 +1,27 @@
-import { headers } from "next/headers";
+import { createClient } from "@supabase/supabase-js";
 import { billingBridge } from "@/lib/billing-bridge";
-import { loadBillingCatalog } from "@/lib/billing-catalog";
+import { loadBillingCatalog, type PublicBillingCatalog } from "@/lib/billing-catalog";
 import { liveBillingReadiness } from "@/lib/billing-readiness";
 import type { CurrencyCatalog } from "@/lib/currencies";
 import { pricingMetadata, pricingPageSchema, safeJsonLd } from "@/lib/seo";
-import { createClient } from "@/lib/supabase/server";
 import PricingGrid from "./PricingGrid";
 
 export const metadata = pricingMetadata;
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
+
+async function loadPublicCatalog(): Promise<PublicBillingCatalog> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
+  if (!url || !key) return { plans: [], packs: [], error: true };
+  const supabase = createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+  return loadBillingCatalog(supabase);
+}
 
 export default async function PricingPage() {
-  const nonce = (await headers()).get("x-nonce") ?? undefined;
   const readiness = liveBillingReadiness();
-  const supabase = await createClient();
-  const [{ data: { user } }, catalog] = await Promise.all([
-    supabase.auth.getUser(),
-    loadBillingCatalog(supabase),
-  ]);
+  const catalog = await loadPublicCatalog();
 
   let usdAvailable = false;
   try {
@@ -33,7 +37,6 @@ export default async function PricingPage() {
     <div className="caldera-container" style={{ paddingTop: 112, paddingBottom: 40 }}>
       <script
         type="application/ld+json"
-        nonce={nonce}
         dangerouslySetInnerHTML={{ __html: safeJsonLd(pricingPageSchema) }}
       />
       <div style={{ textAlign: "center", maxWidth: 820, margin: "0 auto 48px" }}>
@@ -46,7 +49,7 @@ export default async function PricingPage() {
         initialPlans={catalog.plans}
         initialPacks={catalog.packs}
         catalogError={catalog.error}
-        isSignedIn={Boolean(user)}
+        isSignedIn={false}
         initialUsdAvailable={usdAvailable}
         initialReadinessReady={readiness.ready}
       />

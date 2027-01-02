@@ -143,7 +143,7 @@ function compile(file, overrides = {}) {
   };
 
   const proxyMod = compile('proxy.ts', {
-    '@/lib/security-policy': { securityPolicy: () => "default-src 'self'" },
+    '@/lib/security-policy': { securityPolicy: () => "default-src 'self'", publicSecurityPolicy: () => "default-src 'self'" },
     '@supabase/ssr': {
       createServerClient: () => ({
         auth: {

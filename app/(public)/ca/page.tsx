@@ -1,6 +1,4 @@
-import { cookies, headers } from "next/headers";
 import { ArrowDown, Briefcase, Check } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
 import { caMetadata, caWorkspaceSchema, faqPageSchema, safeJsonLd } from "@/lib/seo";
 import CapsuleButton from "@/app/components/caldera/CapsuleButton";
 import FaqSection, { type FaqItem } from "@/app/components/caldera/FaqSection";
@@ -81,64 +79,17 @@ const MATRIX = [
   },
 ];
 
-export default async function CAShowcasePage({
-  searchParams,
-}: {
-  searchParams: Promise<{ workspaceId?: string }>;
-}) {
-  let activeWorkspaceId: string | null = null;
-  try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (user) {
-      const [query, jar, { data: memberships }] = await Promise.all([
-        searchParams,
-        cookies(),
-        supabase.rpc("get_user_ca_workspaces"),
-      ]);
-      const list = (memberships || []) as { workspace_id: string; role: string }[];
-      const requested = query.workspaceId || jar.get("bankverto_ca_workspace")?.value;
-      const active = requested
-        ? list.find((w) => w.workspace_id === requested)
-        : list.find((w) => ["owner", "admin"].includes(w.role)) || list[0];
-      if (active) {
-        activeWorkspaceId = active.workspace_id;
-      }
-    }
-  } catch {
-    // Public preview / unconfigured environment falls through to marketing view
-  }
-
-  const nonce = (await headers()).get("x-nonce") ?? undefined;
+export default function CAShowcasePage() {
   return (
     <div className={`${styles.page} ${styles.caTheme}`}>
       <script
         type="application/ld+json"
-        nonce={nonce}
         dangerouslySetInnerHTML={{ __html: safeJsonLd(caWorkspaceSchema) }}
       />
       <script
         type="application/ld+json"
-        nonce={nonce}
         dangerouslySetInnerHTML={{ __html: safeJsonLd(faqPageSchema(CA_FAQS)) }}
       />
-
-      {activeWorkspaceId ? (
-        <aside className="ca-member-banner" aria-label="Active CA workspace shortcut">
-          <span className="ca-member-banner-text">
-            <Briefcase size={15} strokeWidth={1.9} aria-hidden="true" />
-            You have an active CA workspace ready.
-          </span>
-          <CapsuleButton
-            href={`/ca/clients?workspaceId=${encodeURIComponent(activeWorkspaceId)}`}
-            variant="violet"
-          >
-            Open your CA workspace
-          </CapsuleButton>
-        </aside>
-      ) : null}
 
       {/* Hero */}
       <section className={styles.hero} aria-label="CA Workspace overview">

@@ -1,12 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { cookies } from "next/headers";
 import { Barlow_Condensed } from "next/font/google";
 import "./styles/tokens.css";
 import "./styles/base.css";
 import OptionalAnalytics from "./components/OptionalAnalytics";
 import MotionProvider from "./components/MotionProvider";
 import { PUBLIC_SITE_ORIGIN, PUBLIC_OG_IMAGE, HOME_TITLE, HOME_DESCRIPTION } from "@/lib/seo";
-import { THEME_COOKIE_NAME, parseThemePreference, themePreferenceToAttr } from "@/lib/theme";
 
 const barlowCondensed = Barlow_Condensed({
   subsets: ["latin"],
@@ -51,14 +49,9 @@ export const viewport: Viewport = {
   ],
 };
 
-export const dynamic = "force-dynamic";
-
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const cookieStore = await cookies();
-  const theme = parseThemePreference(cookieStore.get(THEME_COOKIE_NAME)?.value);
-  const dataTheme = themePreferenceToAttr(theme);
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-IN" className={barlowCondensed.variable} data-theme={dataTheme}>
+    <html lang="en-IN" className={barlowCondensed.variable}>
       <body>
         <MotionProvider>
           {children}

@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
-import { securityPolicy } from "@/lib/security-policy";
+import { publicSecurityPolicy, securityPolicy } from "@/lib/security-policy";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { AUTH_COOKIE_OPTIONS } from "@/lib/supabase/cookie-options";
@@ -69,6 +69,25 @@ function deviceTokensMatch(expected: string, candidate: string | null): boolean 
 
 export async function proxy(request: NextRequest) {
   const { url: supabaseUrl, key: supabasePublishableKey } = getSupabaseProxyConfig();
+  const path = request.nextUrl.pathname;
+  const isPublicFastPath = (request.method === "GET" || request.method === "HEAD") && publicFastPaths.has(path);
+
+  if (isPublicFastPath) {
+    const publicPolicy = publicSecurityPolicy(supabaseUrl, process.env.NODE_ENV === "development");
+    const publicHeaders = new Headers(request.headers);
+    publicHeaders.delete("x-nonce");
+    publicHeaders.set("Content-Security-Policy", publicPolicy);
+    const response = await handleRequest(request, publicHeaders, supabaseUrl, supabasePublishableKey);
+    response.headers.set("Content-Security-Policy", publicPolicy);
+    response.headers.set("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
+    response.headers.set("CDN-Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
+    response.headers.set("Vercel-CDN-Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
+    if (request.nextUrl.hostname.endsWith(".vercel.app")) {
+      response.headers.set("X-Robots-Tag", "noindex, nofollow");
+    }
+    return response;
+  }
+
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const policy = securityPolicy(
     nonce,

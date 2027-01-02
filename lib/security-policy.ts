@@ -41,3 +41,30 @@ export function securityPolicy(nonce:string,supabaseUrl:string,development=false
   ...(!development?['upgrade-insecure-requests']:[]),
  ].join('; ');
 }
+
+/**
+ * Cacheable non-nonce CSP strictly for static public marketing/legal routes
+ * with zero authenticated session state and zero untrusted user HTML.
+ * Authenticated, app, auth, admin, and API routes MUST continue using `securityPolicy(nonce, ...)`.
+ */
+export function publicSecurityPolicy(supabaseUrl:string,development=false){
+ const url=new URL(supabaseUrl);
+ if(url.protocol!=='https:'||url.username||url.password)throw Error('Invalid Supabase origin');
+ const origin=url.origin, websocket='wss://'+url.host;
+ const storage=new URL(origin);
+ if(storage.hostname.endsWith('.supabase.co'))storage.hostname=storage.hostname.replace('.supabase.co','.storage.supabase.co');
+ const storageOrigin=storage.origin;
+ return [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${development?" 'unsafe-eval'":''}`,
+  "style-src 'self' 'unsafe-inline'",
+  "style-src-attr 'unsafe-inline'",
+  `connect-src 'self' ${origin} ${storageOrigin} ${websocket} https://*.razorpay.com https://us.i.posthog.com${development?' ws:':''}`,
+  `img-src 'self' data: blob: ${origin} ${storageOrigin} https://*.razorpay.com`,
+  "font-src 'self'",
+  `frame-src 'self' blob: ${origin} ${storageOrigin} https://*.razorpay.com`,
+  "worker-src 'self' blob:",
+  "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
+  ...(!development?['upgrade-insecure-requests']:[]),
+ ].join('; ');
+}
