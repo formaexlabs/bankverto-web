@@ -25,8 +25,16 @@ export async function POST(request: NextRequest) {
   }
 
   if (checkConflict && !force) {
-    // Prefer server-only table; fall back cleanly to null (no forced logout) when missing on rollout.
-    const activeDeviceToken = await getActiveDeviceToken(user.id);
+    // Prefer server-only table; fail open ONLY on missing row/table, return 503 on unexpected DB errors.
+    let activeDeviceToken: string | null;
+    try {
+      activeDeviceToken = await getActiveDeviceToken(user.id);
+    } catch {
+      return NextResponse.json(
+        { error: "Unable to verify active device session right now. Please try again." },
+        { status: 503, headers: { "Cache-Control": "private, no-store" } },
+      );
+    }
     const cookieDeviceToken = request.cookies.get(DEVICE_LOCK_COOKIE)?.value || null;
     if (activeDeviceToken && cookieDeviceToken !== activeDeviceToken) {
       return NextResponse.json(

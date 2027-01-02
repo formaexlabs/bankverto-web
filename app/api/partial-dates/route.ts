@@ -23,10 +23,12 @@ export async function POST(request:Request){
   const {data:doc,error:docError}=await client.from('documents').select('id,workspace_id,uploaded_by').eq('id',body.documentId).maybeSingle();
   if(docError||!doc)return NextResponse.json({error:'Partial draft unavailable.'},{status:404,headers});
   const {data:canManage,error:manageError}=await client.rpc('can_manage_financial_workspace',{p_workspace:doc.workspace_id});
-  let authorized=!manageError&&canManage===true;
-  if(!authorized&&doc.uploaded_by===user.id){
+  if(manageError)return NextResponse.json({error:'Could not verify statement permissions.'},{status:503,headers});
+  let authorized=canManage===true;
+  if(!authorized&&typeof doc.uploaded_by==='string'&&doc.uploaded_by===user.id){
    const {data:canAccess,error:accessError}=await client.rpc('can_access_ca_document',{p_document_id:body.documentId});
-   authorized=!accessError&&canAccess===true;
+   if(accessError)return NextResponse.json({error:'Could not verify statement permissions.'},{status:503,headers});
+   authorized=canAccess===true;
   }
   if(!authorized)return NextResponse.json({error:'You do not have permission to modify this statement.'},{status:403,headers});
   const {data,error}=await client.from('processing_partial_drafts').select('document_id,draft').eq('document_id',body.documentId).maybeSingle();

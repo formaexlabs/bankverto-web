@@ -24,7 +24,7 @@ export default function CrossAccountTransferBanner({
   if (count <= 0 && !message) return null;
 
   async function runCaContraPair() {
-    if (!caClientId || busy || isPending) return;
+    if (mode !== 'ca' || !caClientId || busy || isPending) return;
     setBusy(true);
     setError('');
     setMessage('');

@@ -26,14 +26,15 @@ function compile(file, overrides = {}) {
   assert.match(sql, /GRANT SELECT,\s*INSERT,\s*UPDATE,\s*DELETE ON TABLE public\.user_device_sessions TO service_role/i);
   assert.doesNotMatch(sql, /CREATE POLICY/i, 'server-only table must have no direct client policies');
 
-  // 2. Verify lib/device-lock.ts does NOT write active_device_token into user_metadata
+  // 2. Verify lib/device-lock.ts writes server-only table and temporarily dual-writes user_metadata for proxy.ts
   const deviceLockSrc = fs.readFileSync('lib/device-lock.ts', 'utf8');
-  assert.doesNotMatch(deviceLockSrc, /updateUser\(/, 'must not store active_device_token in user-editable user_metadata');
   assert.match(deviceLockSrc, /user_device_sessions/, 'must persist in server-only user_device_sessions table');
+  assert.match(deviceLockSrc, /updateUser\(\s*\{\s*data:\s*\{\s*active_device_token:\s*token\s*\}\s*\}\s*\)/, 'temporary dual-write keeps untouched proxy.ts in sync');
 
-  // 3. Runtime rollout safety: missing row returns null without forcing logout; conflict returns 409; matching cookie succeeds
+  // 3. Runtime rollout safety: missing row/table fail open; unexpected DB error throws (503 in route)
   const store = new Map();
   let dbError = null;
+  let mirroredToken = null;
   const adminClient = {
     from: (table) => {
       assert.equal(table, 'user_device_sessions');
@@ -74,25 +75,36 @@ function compile(file, overrides = {}) {
     auth: {
       signOut: async () => ({ error: null }),
       getUser: async () => ({ data: { user: { id: userA } } }),
+      updateUser: async ({ data }) => {
+        mirroredToken = data?.active_device_token ?? null;
+        return { error: null };
+      },
     },
   };
 
   // Missing row on rollout -> null (no forced logout)
   assert.equal(await lockMod.getActiveDeviceToken(userA), null);
 
-  // Table missing / transient DB error -> null (fail-open during rollout)
-  dbError = { message: 'relation does not exist' };
-  assert.equal(await lockMod.getActiveDeviceToken(userA), null);
+  // Missing table / row PostgREST & Postgres error codes -> null (fail open for rollout)
+  for (const code of ['PGRST116', '42P01', 'PGRST205']) {
+    dbError = { code, message: 'missing relation or row' };
+    assert.equal(await lockMod.getActiveDeviceToken(userA), null, `expected null for ${code}`);
+  }
+
+  // Unexpected DB error -> throws (must NOT silently bypass conflict check)
+  dbError = { code: '08006', message: 'connection failure' };
+  await assert.rejects(() => lockMod.getActiveDeviceToken(userA), (err) => err && err.code === '08006');
   dbError = null;
 
-  // Activate device session persists token to server-only table and sets HttpOnly cookie
+  // Activate device session persists token to server-only table, dual-writes metadata mirror, and sets HttpOnly cookie
   const res = makeRes();
   const token = await lockMod.activateSingleDeviceSession(fakeSupabase, res, userA);
   assert.equal(await lockMod.getActiveDeviceToken(userA), token);
+  assert.equal(mirroredToken, token);
   assert.equal(res._cookies.get(lockMod.DEVICE_LOCK_COOKIE).value, token);
   assert.equal(res._cookies.get(lockMod.DEVICE_LOCK_COOKIE).options.httpOnly, true);
 
-  console.log('PASS device lock server-only table migration and rollout safety contract');
+  console.log('PASS device lock server-only table migration, narrow fail-open, and proxy transition dual-write contract');
 })().catch((err) => {
   console.error(err);
   process.exitCode = 1;
