@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { activateSingleDeviceSession, DEVICE_LOCK_COOKIE } from "@/lib/device-lock";
+import { activateSingleDeviceSession, DEVICE_LOCK_COOKIE, getActiveDeviceToken } from "@/lib/device-lock";
 
 export async function POST(request: NextRequest) {
   const supabase = await createClient();
@@ -25,10 +25,8 @@ export async function POST(request: NextRequest) {
   }
 
   if (checkConflict && !force) {
-    const activeDeviceToken =
-      typeof user.user_metadata?.active_device_token === "string"
-        ? user.user_metadata.active_device_token
-        : null;
+    // Prefer server-only table; fall back cleanly to null (no forced logout) when missing on rollout.
+    const activeDeviceToken = await getActiveDeviceToken(user.id);
     const cookieDeviceToken = request.cookies.get(DEVICE_LOCK_COOKIE)?.value || null;
     if (activeDeviceToken && cookieDeviceToken !== activeDeviceToken) {
       return NextResponse.json(
@@ -46,6 +44,6 @@ export async function POST(request: NextRequest) {
     { ok: true, transferred: true },
     { headers: { "Cache-Control": "private, no-store" } },
   );
-  await activateSingleDeviceSession(supabase, response);
+  await activateSingleDeviceSession(supabase, response, user.id);
   return response;
 }

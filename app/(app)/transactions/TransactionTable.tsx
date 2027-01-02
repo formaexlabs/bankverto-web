@@ -459,7 +459,7 @@ export default function TransactionTable({initialRows,caWorkspaceId,hideFilters=
     {bulkMessage&&<p role='status'>{bulkMessage}</p>}
     {error&&<p role='alert' className='status warn'>{error}</p>}
     {undo&&!readOnly&&<p role='status'>Last correction saved. <button type='button' className='btn small' disabled={saving!==null||bulkBusy||isPending} onClick={async()=>{const previous=undo;if(await update(previous.id,previous.patch))setUndo(null)}}>Undo correction</button></p>}
-    {crossAccountCandidateCount>0&&<div style={{marginBottom:12}}><CrossAccountTransferBanner count={crossAccountCandidateCount} mode={caWorkspaceId?'ca':'personal'} caClientId={caClientId}/></div>}
+    {crossAccountCandidateCount>0&&<div style={{marginBottom:12}}><CrossAccountTransferBanner count={crossAccountCandidateCount} mode={caWorkspaceId?'ca':'personal'} caClientId={caClientId} workspaceId={caWorkspaceId}/></div>}
     {readOnly&&<p className='ledger-readonly-note'>This record is read-only. Review locks and workspace permissions control corrections.</p>}
 
     {!hideFilters&&!noFinalizedRows&&<div className='tx-attention-row'>

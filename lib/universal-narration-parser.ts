@@ -557,7 +557,14 @@ export function parseUniversalNarration(
       ? strippedPayeeTokens[strippedPayeeTokens.length - 1]
       : '';
     const rawPayee = trimmedPayeeTokens.join(' ').trim() || rawPayeeRaw;
-    const remarkTokens = textTokens.filter((t) => t !== nonHandle && t !== handle);
+    const payeeWordSet = new Set(rawPayee.toLowerCase().split(/\s+/).filter(Boolean));
+    const remarkTokens = textTokens.filter((t) => {
+      if (t === nonHandle || t === handle) return false;
+      const lower = t.toLowerCase();
+      // Drop bare VPA handle prefixes that merely repeat a word already in the payee name (e.g. ".../RAMESH KUMAR RENT/HDFC/ramesh/UPI").
+      if (/^[a-z0-9._-]+$/i.test(lower) && payeeWordSet.has(lower)) return false;
+      return true;
+    });
     const remark = [inlineRemark, ...remarkTokens].filter(Boolean).join(' ').replace(/\s*UPI[- :]?\d+$/i, '').trim();
 
     const isRefund = /\brefund\b/i.test(remark);

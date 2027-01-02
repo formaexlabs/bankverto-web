@@ -8,10 +8,12 @@ export default function CrossAccountTransferBanner({
   count,
   mode,
   caClientId,
+  workspaceId,
 }: {
   count: number;
   mode: 'personal' | 'ca';
   caClientId?: string | null;
+  workspaceId?: string | null;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -27,7 +29,8 @@ export default function CrossAccountTransferBanner({
     setError('');
     setMessage('');
     try {
-      const response = await fetch(`/api/ca/clients/${encodeURIComponent(caClientId)}/contra-pair`, {
+      const query = workspaceId ? `?workspaceId=${encodeURIComponent(workspaceId)}` : '';
+      const response = await fetch(`/api/ca/clients/${encodeURIComponent(caClientId)}/contra-pair${query}`, {
         method: 'POST',
         signal: AbortSignal.timeout(20000),
       });

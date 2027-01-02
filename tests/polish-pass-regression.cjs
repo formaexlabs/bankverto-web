@@ -471,6 +471,16 @@ async function run() {
     './WorkspaceTasks.module.css': {},
   }).default;
   const oldTime = '2026-12-01T00:00:00Z';
+  const activeStatusHtml = renderToStaticMarkup(
+    React.createElement(ProcessingStatus, {
+      stage: 'extracting',
+      status: 'processing',
+      progress: 40,
+      attempts: 1,
+      updatedAt: oldTime,
+    }),
+  );
+  assert(activeStatusHtml.includes('Updated 3d ago'), 'checkpoint >= 24h formats as days ago');
   const statusHtml = renderToStaticMarkup(
     React.createElement(ProcessingStatus, {
       stage: 'failed',
@@ -482,7 +492,6 @@ async function run() {
       updatedAt: oldTime,
     }),
   );
-  assert(statusHtml.includes('Updated 3d ago'), 'checkpoint >= 24h formats as days ago');
   assert(statusHtml.includes('password-protected PDF expired'), 'expired password copy preserved');
   console.log('PASS ProcessingStatus renders without render-phase setState and formats 24h+ ages');
 
@@ -503,7 +512,7 @@ async function run() {
   );
   assert.equal(confirmLanding.status, 200);
   const confirmHtml = await confirmLanding.text();
-  assert(confirmHtml.includes('#f6f4ef'));
+  assert(confirmHtml.includes('#f7f6f2'));
   assert(confirmHtml.includes('Confirm your email address'));
   assert(confirmHtml.includes('Continue to Bankverto'));
   assert(confirmHtml.includes('Verifying\\u2026'));

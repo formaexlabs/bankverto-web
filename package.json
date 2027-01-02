@@ -38,7 +38,8 @@
     "test:upload-allowance": "node tests/upload-allowance.cjs && node tests/db/upload-allowance.mjs",
     "test:account-analytics": "node tests/account-analytics.cjs && node tests/db/account-analytics.mjs",
     "test:statement-workers": "node --experimental-strip-types --test tests/native-worker.mjs tests/processing-source-pdf.mjs tests/processing-workers-ai.mjs tests/page-checkpoint.mjs tests/statement-completeness.mjs && node tests/db/native-statement-finalization.mjs && node tests/db/statement-balance-advisory.mjs && node tests/db/ledger-atomic-finalization.mjs && node tests/db/semantic-grouped-categorisation.mjs && node --experimental-strip-types --test tests/balance-suggestions.mjs && node tests/db/cloudflare-statement-finalization.mjs && node tests/db/statement-narration-categories.mjs && node --test tests/transaction-intelligence.mjs && node tests/db/statement-category-ai.mjs && node tests/mobile-ledger.cjs && node tests/db/transaction-review-provenance.mjs && node tests/db/transaction-review-rpc-integration.mjs && node --test tests/semantic-enrichment.mjs && node --test tests/semantic-batches.mjs && node tests/semantic-queue-contract.cjs && node tests/semantic-recovery-route.cjs && node --experimental-strip-types tests/bank-account-detection.mjs",
-    "test:premium-frontend": "node tests/premium-public-funnel-contract.cjs && node tests/processing-manual-recovery.cjs && node tests/workspace-fetch-failures.cjs && node tests/accounts-statement-count.cjs && node tests/reconciliation-pagination.cjs && node tests/specialist-ui-availability.cjs"
+    "test:premium-frontend": "node tests/premium-public-funnel-contract.cjs && node tests/processing-manual-recovery.cjs && node tests/workspace-fetch-failures.cjs && node tests/accounts-statement-count.cjs && node tests/reconciliation-pagination.cjs && node tests/specialist-ui-availability.cjs",
+    "test:all": "npm run test:india && npm run test:request-boundaries && npm run test:workspace-upgrades && npm run test:db && npm run test:delete && npm run test:quota-retention && npm run test:processing-status && npm run test:icons && npm run test:exports && npm run test:billing && npm run test:session-settings && npm run test:mobile-db-audit && npm run test:routing && npm run test:workflow-audit && npm run test:review-planning && npm run test:rules && npm run test:ledger && npm run test:source-retention && npm run test:auth-email && npm run test:lint-toolchain && npm run test:global-currencies && npm run test:native-imports && npm run test:transactional-mail && npm run test:statement-evidence && npm run test:statement-workers && npm run test:premium-frontend && node --experimental-strip-types tests/upload-preparation.mjs && node tests/polish-pass-regression.cjs && node tests/device-lock-contract.cjs && node tests/security-definer-isolation.cjs"
   },
   "dependencies": {
     "@napi-rs/canvas": "1.1.1",
@@ -71,7 +72,9 @@
   },
   "overrides": {
     "fast-glob": "file:tools/next-eslint-glob",
-    "minimatch": "11.0.19",
+    "minimatch": "11.0.33",
+    "@isaacs/nonrecursive-glob-match": "1.1.15",
+    "ws": "8.23.4",
     "cross-spawn": "7.1.2",
     "semver": "7.8.6",
     "zod": "4.6.7"

@@ -25,7 +25,7 @@ async function CrossAccountNotice({supabase,workspaceId,documentId,ca,clientId}:
  const summary=ca
   ?await getCaDocumentContraCandidateSummary(supabase,workspaceId,documentId).catch(()=>({clientId,count:0}))
   :await getPersonalCrossAccountCandidates(supabase,workspaceId,{documentId}).then(pairs=>({clientId:null,count:pairs.length})).catch(()=>({clientId:null,count:0}));
- return summary.count>0?<div style={{marginBottom:14}}><CrossAccountTransferBanner count={summary.count} mode={ca?'ca':'personal'} caClientId={summary.clientId}/></div>:null;
+ return summary.count>0?<div style={{marginBottom:14}}><CrossAccountTransferBanner count={summary.count} mode={ca?'ca':'personal'} caClientId={summary.clientId} workspaceId={workspaceId}/></div>:null;
 }
 
 export default async function StatementDetail({params,searchParams,expectedFamily}:{params:Promise<{id:string}>;searchParams:Promise<{page?:string;reviewPage?:string;workspaceId?:string}>;expectedFamily:'personal'|'ca'}){

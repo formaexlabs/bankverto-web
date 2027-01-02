@@ -315,6 +315,7 @@ let pageCostMs=115000, longPages=0, failPage=0, failuresLeft=0, paidPages=[], cl
     if (name === './pdf-tier1-extract') return {isTier1NativePdfEnabled:()=>false,extractPdfPagesWithUnpdf:async()=>null};
     if (name === '@vercel/queue') return {send:async(topic,message,options)=>relays.push({topic,message,options})};
     if (name === '../transaction-intelligence.mjs') return {merchantEvidenceForAi:()=>null};
+    if (name === '../upload-allowance') return {MAX_UPLOAD_FILE_BYTES:25*1024*1024};
     if (name === './workers-ai.mjs') return {
       ...provider,createStatementVision:()=>({
         model:'qwen/qwen3.8-27b',timeoutMs:120000,

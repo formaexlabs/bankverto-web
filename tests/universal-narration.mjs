@@ -300,6 +300,7 @@ console.log('PASS universal narration parser & transactionMeaning across Kotak, 
   const rentParsed = parseUniversalNarration('UPI/DR/123456789012/RAMESH KUMAR RENT/HDFC/ramesh/UPI', 'debit');
   assert.equal(rentParsed?.counterparty, 'Ramesh Kumar');
   assert.equal(rentParsed?.category, 'Housing');
+  assert.equal(rentParsed?.title, 'Ramesh Kumar — Rent (UPI)');
 
   const salaryIso = isolateCounterpartyAndLabel('UPI/CR/123456789012/RAMESH KUMAR SALARY/HDFC/ramesh/UPI', 'credit');
   assert.equal(salaryIso.merchantName, 'Ramesh Kumar');

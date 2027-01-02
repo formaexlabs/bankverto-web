@@ -24,7 +24,7 @@ try{
  assert.equal(prepareVouchers([{...row,transaction_date:'2026-02-31'}],'Bank').issues.length,1);
  assert.equal(prepareVouchers([{...row,currency:'USD'}],'Bank').issues.length,1);
  assert.equal(prepareVouchers([{...row,splits:[{label:'One',amount:'1',ledger_account:'One'},{label:'Two',amount:'2',ledger_account:'Two'}]}],'Bank').issues.length,1);
- assert.equal(prepareVouchers([{...row,amount:'100',direction:'credit',splits:[{label:'One',amount:'40.25',ledger_account:'One'},{label:'Two',amount:'59.75',ledger_account:'Two'}]}],'Bank').vouchers[0].entries.at(-1).amount,'-100');
+ assert.equal(prepareVouchers([{...row,amount:'100',direction:'credit',splits:[{label:'One',amount:'40.25',ledger_account:'One'},{label:'Two',amount:'59.75',ledger_account:'Two'}]}],'Bank').vouchers[0].entries.at(-1).amount,'-100.00');
  assert.equal(prepareVouchers([{...row,ledger_account:'Bank'}],'Bank').issues.length,1);
  assert.throws(()=>tallyXml(vouchers,'Bad\u0000company'));
  const doc={id:'a',filename:'a',accountKey:'acct',currency:'INR',sha256:'hash',start:'2025-04-01',end:'2025-04-30',labelled:true,opening:'0',closing:'9007199254740993.12',balanceVerified:true};

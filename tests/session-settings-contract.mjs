@@ -24,7 +24,7 @@ assert.doesNotMatch(settings,/Review cookie choices|<PolicyAcceptance/,'settings
 assert.match(fs.readFileSync('app/components/public/PublicFooter.tsx','utf8'),/href="\/privacy"/,'footer keeps the privacy/cookie policy accessible');
 assert.match(fs.readFileSync('app/components/AuthForm.tsx','utf8'),/acceptTerms:accepted/,'signup records current policy acceptance');
 assert.match(settings,/Change password/,'account settings keep the password change action discoverable');
-assert.match(settings,/signOut\(\{scope\}\)/,'global sign-out scope is explicitly supported');
+assert.match(settings,/signOut\(\{\s*scope\s*\}\)/,'global sign-out scope is explicitly supported');
 assert.match(settings,/Sign out on all devices/,'settings exposes a global session revocation action');
 assert.match(settings,/globalSignOutPending/,'global logout requires separate confirmation');
 assert.match(settings,/id="security"/,'settings must provide a dedicated security section');

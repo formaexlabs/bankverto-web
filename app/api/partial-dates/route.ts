@@ -20,6 +20,15 @@ export async function POST(request:Request){
     ?body.positions.filter((n:unknown):n is number=>Number.isSafeInteger(n)&&(n as number)>=1&&(n as number)<=5000)
     :(Number.isSafeInteger(body.position)&&body.position>=1&&body.position<=5000?[body.position]:[]);
   if(!dismissAll&&positions.length===0)return NextResponse.json({error:'Select a valid missing-date item to dismiss.'},{status:400,headers});
+  const {data:doc,error:docError}=await client.from('documents').select('id,workspace_id,uploaded_by').eq('id',body.documentId).maybeSingle();
+  if(docError||!doc)return NextResponse.json({error:'Partial draft unavailable.'},{status:404,headers});
+  const {data:canManage,error:manageError}=await client.rpc('can_manage_financial_workspace',{p_workspace:doc.workspace_id});
+  let authorized=!manageError&&canManage===true;
+  if(!authorized&&doc.uploaded_by===user.id){
+   const {data:canAccess,error:accessError}=await client.rpc('can_access_ca_document',{p_document_id:body.documentId});
+   authorized=!accessError&&canAccess===true;
+  }
+  if(!authorized)return NextResponse.json({error:'You do not have permission to modify this statement.'},{status:403,headers});
   const {data,error}=await client.from('processing_partial_drafts').select('document_id,draft').eq('document_id',body.documentId).maybeSingle();
   if(error||!data)return NextResponse.json({error:'Partial draft unavailable.'},{status:404,headers});
   const draft=data.draft as {rows:Record<string,unknown>[];missing_positions:number[];dismissed_positions?:number[]};
