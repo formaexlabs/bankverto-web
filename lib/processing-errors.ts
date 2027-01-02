@@ -138,7 +138,7 @@ export function recoveryExpiredHint(expiredFromErrorCode?: string | null) {
     if (originalHint) {
       return `Original issue: ${originalHint} ${EXTRACTION_HINTS.recovery_window_expired}`;
     }
-    return `The recovery window has ended (previous issue: ${normalized}). Upload a new copy of the original statement to process it.`;
+    return `A previous processing issue could not be resolved before the recovery window ended. Upload a new copy of the original statement to process it.`;
   }
   return EXTRACTION_HINTS.recovery_window_expired;
 }

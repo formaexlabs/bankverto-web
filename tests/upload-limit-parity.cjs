@@ -25,11 +25,12 @@ const checkedFiles = [
   'app/(app)/upload/UploadClient.tsx',
   'app/api/upload/prepare/route.ts',
   'app/api/upload/route.ts',
+  'lib/processing/statement-job.ts',
 ];
 
 for (const file of checkedFiles) {
   const src = fs.readFileSync(file, 'utf8');
-  assert.match(src, /import\s*\{[^}]*\bMAX_UPLOAD_FILE_BYTES\b[^}]*\}\s*from\s*['"]@\/lib\/upload-allowance['"]/, `${file} must import MAX_UPLOAD_FILE_BYTES`);
+  assert.match(src, /import\s*\{[^}]*\bMAX_UPLOAD_FILE_BYTES\b[^}]*\}\s*from\s*['"](?:@\/lib|\.\.)\/upload-allowance['"]/, `${file} must import MAX_UPLOAD_FILE_BYTES`);
   assert.doesNotMatch(src, /50\s*\*\s*1024\s*\*\s*1024/, `${file} must not hardcode 50 MiB`);
   assert.doesNotMatch(src, /52_?428_?800/, `${file} must not hardcode 52,428,800 bytes`);
   assert.doesNotMatch(src, /up to 50\s*MB/i, `${file} must not advertise up to 50 MB`);
@@ -48,4 +49,4 @@ for (const file of sqlFiles) {
   assert.doesNotMatch(sql, /52428800/, `${file} must not enforce 52428800 bytes`);
 }
 
-console.log('PASS upload limit parity: client, prepare route, upload route, allowance module, and SQL/RPC all agree on 26,214,400 bytes');
+console.log('PASS upload limit parity: client, prepare route, upload route, statement job, allowance module, and SQL/RPC all agree on 26,214,400 bytes');

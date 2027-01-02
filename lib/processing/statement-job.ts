@@ -17,6 +17,7 @@ import {classifyStatementRowsTier1,type Tier1MemoryRow,type Tier1RuleRow} from '
 import {reconcileAndAuditStatementRows} from './ledger-reconciliation';
 import {reconcileStatementDeduplication} from './statement-reconciler';
 import {extractDistinctBankReference} from '../universal-narration-parser';
+import {MAX_UPLOAD_FILE_BYTES} from '../upload-allowance';
 import {runInlineTier2BatchedEnrichment} from './semantic-job';
 import {refundDocumentPaygPages} from './payg-refund';
 import {
@@ -25,7 +26,6 @@ import {
   sanitizeTransactionInsertRow,
 } from './transaction-schema-guard';
 
-const maxUploadBytes = 50 * 1024 * 1024; // matches the upload routes
 const maxPages = PROCESSING_CONFIG.maxPdfPages;
 
 // 'continued' = the worker saved verified pages and deliberately handed the rest of the job to a
@@ -434,7 +434,7 @@ export async function runCloudflarePdfJob(message: {jobId: string; dispatchToken
     sourceMimeType = source?.mime_type ?? null;
     if (!source || (!isNativeStatementMime(source.mime_type) && !isVisualStatementMime(source.mime_type)) || source.source_deleted_at ||
         !source.storage_path || !source.source_sha256 || !Number.isSafeInteger(source.byte_size) ||
-        source.byte_size < 1 || source.byte_size > maxUploadBytes) {
+        source.byte_size < 1 || source.byte_size > MAX_UPLOAD_FILE_BYTES) {
       return await update('failed', 'failed', 5, 'unsupported_document', 'The stored statement is unavailable or could not be verified.') ? 'terminal' : 'deferred';
     }
 
