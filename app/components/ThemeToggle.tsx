@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useSyncExternalStore } from "react";
+import { useSyncExternalStore } from "react";
 import { motion } from "framer-motion";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { SPRING_MICRO } from "@/lib/motion";
@@ -33,13 +33,6 @@ function getServerTheme(): ThemePreference {
 
 function useThemePreference(): [ThemePreference, (next: ThemePreference) => void] {
   const theme = useSyncExternalStore(subscribeTheme, readClientTheme, getServerTheme);
-  useEffect(() => {
-    if (theme === "light" || theme === "dark") {
-      document.documentElement.dataset.theme = theme;
-    } else {
-      delete document.documentElement.dataset.theme;
-    }
-  }, [theme]);
   return [theme, applyClientTheme];
 }
 

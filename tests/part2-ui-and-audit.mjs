@@ -107,8 +107,13 @@ test('Audit fixes: root layout, StatementDetail, OptionalAnalytics, error.tsx, n
   assert.doesNotMatch(rootLayout, /force-dynamic/);
   assert.doesNotMatch(rootLayout, /<script/i, 'root layout must not add inline scripts for theme sync');
 
+  const motionProvider = readFileSync('app/components/MotionProvider.tsx', 'utf8');
+  assert.match(motionProvider, /^['"]use client['"]/, 'MotionProvider must be a client component');
+  assert.match(motionProvider, /useEffect\([\s\S]*?readClientTheme\(\)[\s\S]*?dataset\.theme\s*=\s*theme[\s\S]*?delete\s+document\.documentElement\.dataset\.theme/, 'MotionProvider must sync explicit bv_theme cookie on mount and leave system unset');
+  assert.doesNotMatch(motionProvider, /<script/i, 'MotionProvider must not add inline scripts for theme sync');
+
   const themeToggle = readFileSync('app/components/ThemeToggle.tsx', 'utf8');
-  assert.match(themeToggle, /useEffect\([\s\S]*?dataset\.theme\s*=\s*theme[\s\S]*?delete\s+document\.documentElement\.dataset\.theme/, 'ThemeToggle must sync explicit bv_theme cookie on mount and leave system unset');
+  assert.doesNotMatch(themeToggle, /useEffect\(/, 'ThemeToggle must not duplicate the bv_theme mount effect');
 
   const appLayout = readFileSync('app/(app)/layout.tsx', 'utf8');
   assert.match(appLayout, /force-dynamic/);

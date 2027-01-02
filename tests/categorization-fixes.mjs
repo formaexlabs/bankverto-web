@@ -335,4 +335,20 @@ test('(h) QA Round 4: PPI wallet top-ups, BharatPe plain person QR vs business k
   assert.notEqual(rows[9].categoryName, 'Dividends & Returns');
   assert.notEqual(rows[10].merchantName, 'Jindal Stainless');
   assert.notEqual(rows[10].categoryName, 'Dividends & Returns');
+
+  // BharatPe business-keyword exemption vs plain individual debit vs SPORTS G
+  const bharatPeRows = classifyStatementRowsTier1({
+    rows: [
+      {description: 'UPI/DR/123456789012/SAMPLE MEDICAL STORE/FDRL/bharatp/Pay to BharatPe Merchant', direction: 'debit', amount: 420},
+      {description: 'UPI/DR/123456789012/SAMPLE TRADERS/FDRL/bharatp/Pay to BharatPe Merchant', direction: 'debit', amount: 1500},
+      {description: 'UPI/DR/123456789012/PERSON B/FDRL/bharatp/Pay to BharatPe Merchant', direction: 'debit', amount: 300},
+      {description: 'UPI/DR/123456789012/SPORTS G/YESB/bharatp/Pay To', direction: 'debit', amount: 450},
+    ],
+    workspaceType: 'personal',
+    categories: CATS_WITH_PT,
+  });
+  assert.equal(bharatPeRows[0].categoryName, null);
+  assert.equal(bharatPeRows[1].categoryName, null);
+  assert.equal(bharatPeRows[2].categoryName, 'Personal Transfer');
+  assert.equal(bharatPeRows[3].categoryName, null);
 });

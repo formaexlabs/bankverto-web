@@ -481,6 +481,19 @@ export function classifyStatementRowsTier1(params: {
       }
     }
 
+    // BharatPe QR debit with shop/business keywords: leave for AI classification instead of forcing Personal Transfer or B2B boilerplate
+    const isBharatPeMerchantQr =
+      row.direction === 'debit' &&
+      isolated.rail === 'upi' &&
+      /\bpay\s+to\s+bharatpe\s+merchant\b/i.test(rawSource);
+    const hasBharatPeBusinessKeyword =
+      /\b(?:medical|pharma|pharmacy|mart|store|hotel|restaurant|cafe|salon|hardware|traders|enterprises|supermarket|clinic|bakery|motors|optics|kirana|general)\b/i.test(
+        `${isolated.counterparty ?? ''} ${rawSource}`,
+      );
+    if (isBharatPeMerchantQr && hasBharatPeBusinessKeyword) {
+      return makeResult(null, null, null, null);
+    }
+
     // Never let bare payment gateways (IndiaIdeas/BillDesk/PayU/CCAvenue/Razorpay/Pine Labs) or "Pay to BharatPe Merchant" boilerplate fall into SaaS/Subscriptions/Business Purchases
     const aggStrippedRaw = rawSource
       .replace(/\bpay\s+to\s+bharatpe\s+merchant\b/gi, ' ')
@@ -497,11 +510,7 @@ export function classifyStatementRowsTier1(params: {
     }
 
     // Plain individual BharatPe QR debit ("Pay to BharatPe Merchant") without business/merchant category keyword
-    if (
-      row.direction === 'debit' &&
-      isolated.rail === 'upi' &&
-      /\bpay\s+to\s+bharatpe\s+merchant\b/i.test(rawSource)
-    ) {
+    if (isBharatPeMerchantQr) {
       const cat =
         resolveForRow('Personal Transfer', row.direction, categories) ??
         resolveForRow('Other', row.direction, categories) ??
