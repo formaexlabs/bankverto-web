@@ -10,6 +10,7 @@ try{
  create table public.billing_plans(id uuid primary key,name text,amount_inr_paise bigint);
  create table public.subscriptions(id uuid primary key,user_id uuid,plan_id uuid,status text);`);
  await db.exec(await readFile(new URL('../../database/supabase/migrations/20261024210656_branded_transactional_notifications.sql',import.meta.url),'utf8'));
+ await db.exec(await readFile(new URL('../../database/supabase/migrations/20270102161958_transactional_emails_error_columns.sql',import.meta.url),'utf8'));
  const uid='00000000-0000-0000-0000-000000000001';
  const pid='00000000-0000-0000-0000-000000000002';
  const sid='00000000-0000-0000-0000-000000000003';

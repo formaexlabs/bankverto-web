@@ -137,10 +137,91 @@ function message(row: Notification) {
   return {from, to: [row.recipient], subject, text, html};
 }
 
+export type OutboxErrorClass =
+  | 'missing_api_key'
+  | 'provider_4xx'
+  | 'provider_429'
+  | 'provider_5xx'
+  | 'timeout'
+  | 'network_error'
+  | 'invalid_payload'
+  | 'unknown_error';
+
+const MISSING_COLUMN_CODES = new Set(['42703', 'PGRST204']);
+
+function normalizeHttpStatus(status: number | null | undefined): number | null {
+  if (typeof status !== 'number' || !Number.isInteger(status) || status < 100 || status > 599) return null;
+  return status;
+}
+
+function classifyHttpError(status: number): {status: number | null; errorClass: OutboxErrorClass} {
+  const normalized = normalizeHttpStatus(status);
+  if (normalized === 429) return {status: 429, errorClass: 'provider_429'};
+  if (normalized !== null && normalized >= 500 && normalized <= 599) return {status: normalized, errorClass: 'provider_5xx'};
+  if (normalized !== null && normalized >= 400 && normalized <= 499) return {status: normalized, errorClass: 'provider_4xx'};
+  return {status: normalized, errorClass: 'unknown_error'};
+}
+
+function classifyThrownError(error: unknown): {status: null; errorClass: OutboxErrorClass} {
+  if (error && typeof error === 'object') {
+    const name = 'name' in error && typeof error.name === 'string' ? error.name : '';
+    if (name === 'TimeoutError' || name === 'AbortError') {
+      return {status: null, errorClass: 'timeout'};
+    }
+    if (name === 'TypeError') {
+      return {status: null, errorClass: 'network_error'};
+    }
+    if (name === 'SyntaxError') {
+      return {status: null, errorClass: 'invalid_payload'};
+    }
+  }
+  return {status: null, errorClass: 'unknown_error'};
+}
+
+async function setOutboxErrorState(
+  db: ReturnType<typeof createServiceAdmin>,
+  filter: {id: string; leaseToken: string} | {userId?: string},
+  state: {last_error_status: number | null; last_error_class: OutboxErrorClass | null},
+  deadline?: AbortSignal,
+) {
+  try {
+    let query = db.from('transactional_emails').update({
+      last_error_status: state.last_error_status,
+      last_error_class: state.last_error_class,
+    });
+    if ('id' in filter) {
+      query = query.eq('id', filter.id).eq('lease_token', filter.leaseToken);
+    } else {
+      query = query.is('sent_at', null);
+      if (filter.userId) query = query.eq('user_id', filter.userId);
+    }
+    const result = deadline ? await query.abortSignal(deadline) : await query;
+    if (result?.error && result.error.code && MISSING_COLUMN_CODES.has(result.error.code)) {
+      // Migration not applied yet; preserve existing send/retry behavior cleanly.
+      return;
+    }
+  } catch {
+    // Non-PII error tracking must never disrupt sending or lease retries.
+  }
+}
+
 /** Deliver existing leased rows. Provider retries use the same outbox identity. */
 export async function drainTransactionalOutbox(userId?: string) {
   const key = process.env.RESEND_API_KEY?.trim();
-  if (!key) throw new Error('transactional_email_unavailable');
+  if (!key) {
+    try {
+      const db = createServiceAdmin();
+      await setOutboxErrorState(
+        db,
+        {userId},
+        {last_error_status: null, last_error_class: 'missing_api_key'},
+        AbortSignal.timeout(5_000),
+      );
+    } catch {
+      // Keep missing-key failure behavior unchanged even if DB admin is unavailable.
+    }
+    throw new Error('transactional_email_unavailable');
+  }
   const db = createServiceAdmin();
   const deadline = AbortSignal.timeout(26_000);
   const claimed = await db.rpc('claim_transactional_emails', {p_user_id: userId ?? null}).abortSignal(deadline);
@@ -150,7 +231,15 @@ export async function drainTransactionalOutbox(userId?: string) {
     await Promise.all(rows.slice(offset, offset + 4).map(async row => {
       try {
         const payload = message(row);
-        if (!payload) return;
+        if (!payload) {
+          await setOutboxErrorState(
+            db,
+            {id: row.id, leaseToken: row.lease_token},
+            {last_error_status: null, last_error_class: 'invalid_payload'},
+            deadline,
+          );
+          return;
+        }
         const response = await fetch('https://api.resend.com/emails', {
           method: 'POST',
           headers: {Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'Idempotency-Key': `bankverto/${row.id}`},
@@ -159,14 +248,44 @@ export async function drainTransactionalOutbox(userId?: string) {
           cache: 'no-store',
           signal: AbortSignal.any([deadline, AbortSignal.timeout(8_000)]),
         });
-        if (!response.ok) return;
+        if (!response.ok) {
+          const classified = classifyHttpError(response.status);
+          await setOutboxErrorState(
+            db,
+            {id: row.id, leaseToken: row.lease_token},
+            {last_error_status: classified.status, last_error_class: classified.errorClass},
+            deadline,
+          );
+          return;
+        }
         const receipt = await response.json();
-        if (typeof receipt?.id !== 'string' || !receipt.id || receipt.id.length > 200) return;
+        if (typeof receipt?.id !== 'string' || !receipt.id || receipt.id.length > 200) {
+          await setOutboxErrorState(
+            db,
+            {id: row.id, leaseToken: row.lease_token},
+            {last_error_status: normalizeHttpStatus(response.status), last_error_class: 'invalid_payload'},
+            deadline,
+          );
+          return;
+        }
         await db.rpc('complete_transactional_email', {
           p_id: row.id, p_lease: row.lease_token, p_provider_id: receipt.id,
         }).abortSignal(deadline);
-      } catch {
+        await setOutboxErrorState(
+          db,
+          {id: row.id, leaseToken: row.lease_token},
+          {last_error_status: null, last_error_class: null},
+          deadline,
+        );
+      } catch (error) {
         // Leave leased rows for retry. Recipients, receipts and provider errors stay out of logs.
+        const classified = classifyThrownError(error);
+        await setOutboxErrorState(
+          db,
+          {id: row.id, leaseToken: row.lease_token},
+          {last_error_status: classified.status, last_error_class: classified.errorClass},
+          deadline,
+        );
       }
     }));
   }

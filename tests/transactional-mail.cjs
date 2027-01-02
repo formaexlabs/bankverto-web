@@ -4,22 +4,35 @@ const Module=require('node:module');
 const ts=require('typescript');
 const {createHash}=require('node:crypto');
 const tasks=[];
-const claims=[], completions=[];
+const claims=[], completions=[], updates=[];
+let updateError=null;
+const makeQuery=(table,payload)=>{
+ const filters=[];
+ const q={
+  eq:(col,val)=>{filters.push(['eq',col,val]);return q;},
+  is:(col,val)=>{filters.push(['is',col,val]);return q;},
+  abortSignal:async()=>{updates.push({table,payload,filters});return {error:updateError};},
+ };
+ return q;
+};
 const outbox=new Module('transactional-outbox',module);
 outbox.require=name=>{
  if(name==='server-only')return {};
- if(name==='../supabase/service-admin')return {createServiceAdmin:()=>({rpc:(procedure,args)=>({
-  abortSignal:async ()=>{
-   if(procedure==='claim_transactional_emails'){
-    claims.push(args);
-    return {data:[{id:'mail-1',lease_token:'lease-1',kind:'subscription',recipient:'fixture@example.test',
-      plan_name:"Test <&>\"'"}],error:null};
-   }
-   assert.equal(procedure,'complete_transactional_email');
-   completions.push(args);
-   return {data:true,error:null};
-  },
- })})};
+ if(name==='../supabase/service-admin')return {createServiceAdmin:()=>({
+  from:(table)=>({update:(payload)=>makeQuery(table,payload)}),
+  rpc:(procedure,args)=>({
+   abortSignal:async ()=>{
+    if(procedure==='claim_transactional_emails'){
+     claims.push(args);
+     return {data:[{id:'mail-1',lease_token:'lease-1',kind:'subscription',recipient:'fixture@example.test',
+       plan_name:"Test <&>\"'"}],error:null};
+    }
+    assert.equal(procedure,'complete_transactional_email');
+    completions.push(args);
+    return {data:true,error:null};
+   },
+  }),
+ })};
  throw Error('Unexpected import '+name);
 };
 outbox._compile(ts.transpileModule(fs.readFileSync('lib/email/transactional-outbox.ts','utf8'),{
@@ -64,7 +77,60 @@ m._compile(ts.transpileModule(fs.readFileSync('lib/transactional-mail.ts','utf8'
   m.exports.scheduleTransactionalMail();await tasks.shift()();
   assert.deepEqual(claims[1],{p_user_id:null},'The sweep claims all pending notifications');
   assert.equal(completions.length,1,'Provider failure leaves the lease for retry');
-  console.log('PASS deferred notification dispatch, trusted credentials, scope, timeout and failure isolation');
+  assert.deepEqual(updates.at(-1).payload,{last_error_status:503,last_error_class:'provider_5xx'});
+
+  // Simulated Resend 422 containing a fake email must store ONLY non-PII status & class
+  const fakeEmail='pii-leak-check@example.invalid';
+  global.fetch=async()=>Response.json({message:`Invalid recipient ${fakeEmail}`},{status:422});
+  await outbox.exports.drainTransactionalOutbox('verified-user');
+  const u422=updates.at(-1);
+  assert.equal(u422.table,'transactional_emails');
+  assert.deepEqual(u422.payload,{last_error_status:422,last_error_class:'provider_4xx'});
+  assert.equal(JSON.stringify(u422.payload).includes(fakeEmail),false,'DB payload must not contain email address');
+  assert.equal(JSON.stringify(u422.payload).includes('Invalid recipient'),false,'DB payload must not contain raw body');
+
+  // 429 -> provider_429
+  global.fetch=async()=>Response.json({message:'rate limited'},{status:429});
+  await outbox.exports.drainTransactionalOutbox('verified-user');
+  assert.deepEqual(updates.at(-1).payload,{last_error_status:429,last_error_class:'provider_429'});
+
+  // 500 -> provider_5xx
+  global.fetch=async()=>Response.json({message:'server error'},{status:500});
+  await outbox.exports.drainTransactionalOutbox('verified-user');
+  assert.deepEqual(updates.at(-1).payload,{last_error_status:500,last_error_class:'provider_5xx'});
+
+  // Abort / timeout -> timeout
+  global.fetch=async()=>{const err=new Error('timed out');err.name='TimeoutError';throw err;};
+  await outbox.exports.drainTransactionalOutbox('verified-user');
+  assert.deepEqual(updates.at(-1).payload,{last_error_status:null,last_error_class:'timeout'});
+
+  // Missing API key -> missing_api_key (and still throws transactional_email_unavailable)
+  delete process.env.RESEND_API_KEY;
+  await assert.rejects(()=>outbox.exports.drainTransactionalOutbox('verified-user'),/transactional_email_unavailable/);
+  assert.deepEqual(updates.at(-1).payload,{last_error_status:null,last_error_class:'missing_api_key'});
+  assert.deepEqual(updates.at(-1).filters,[['is','sent_at',null],['eq','user_id','verified-user']]);
+  process.env.RESEND_API_KEY='synthetic-resend-key';
+
+  // Successful retry clears both columns to null
+  global.fetch=async()=>Response.json({id:'resend-id-retry'});
+  await outbox.exports.drainTransactionalOutbox('verified-user');
+  assert.deepEqual(updates.at(-1).payload,{last_error_status:null,last_error_class:null});
+  assert.equal(completions.length,2,'Successful retry completes outbox row');
+
+  // Missing-column (42703 / PGRST204) fallback preserves send/retry state cleanly
+  for(const code of ['42703','PGRST204']){
+   updateError={code,message:'column does not exist'};
+   const prevCompletions=completions.length;
+   global.fetch=async()=>Response.json({id:`resend-id-${code}`});
+   await outbox.exports.drainTransactionalOutbox('verified-user');
+   assert.equal(completions.length,prevCompletions+1,`Send must still succeed on ${code}`);
+   global.fetch=async()=>Response.json({message:'retry later'},{status:503});
+   await outbox.exports.drainTransactionalOutbox('verified-user');
+   assert.equal(completions.length,prevCompletions+1,`Retry state must stay intact on ${code}`);
+  }
+  updateError=null;
+
+  console.log('PASS deferred notification dispatch, trusted credentials, scope, timeout, non-PII error tracking and fallback isolation');
  }finally{
   global.fetch=saved.fetch;
   if(saved.resend===undefined)delete process.env.RESEND_API_KEY;
