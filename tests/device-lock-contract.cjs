@@ -19,7 +19,7 @@ function compile(file, overrides = {}) {
 
 (async () => {
   // 1. Verify migration SQL enforces RLS + no client grants/policies
-  const sql = fs.readFileSync('database/supabase/migrations/20270102180500_device_sessions_table.sql', 'utf8');
+  const sql = fs.readFileSync('database/supabase/migrations/20270102133718_device_sessions_table.sql', 'utf8');
   assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.user_device_sessions/i);
   assert.match(sql, /ENABLE ROW LEVEL SECURITY/i);
   assert.match(sql, /REVOKE ALL ON TABLE public\.user_device_sessions FROM PUBLIC,\s*anon,\s*authenticated/i);
