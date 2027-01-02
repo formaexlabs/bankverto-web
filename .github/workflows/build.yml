@@ -28,6 +28,14 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         continue-on-error: true
         run: |
+          # Wait briefly (up to 150s) for Vercel to promote the new /pricing SSR markup.
+          for i in $(seq 1 15); do
+            if curl --silent --max-time 8 "https://bankverto.com/pricing" | grep -q "CA Solo"; then
+              echo "Verified CA Solo live on /pricing (attempt $i)"
+              break
+            fi
+            sleep 10
+          done
           curl --silent --show-error --max-time 10 -X POST "https://api.indexnow.org/indexnow" \
             -H "Content-Type: application/json; charset=utf-8" \
             -d '{"host":"bankverto.com","key":"7bb89f01a4da414e9f24580fa3e30da2","keyLocation":"https://bankverto.com/7bb89f01a4da414e9f24580fa3e30da2.txt","urlList":["https://bankverto.com/","https://bankverto.com/ca","https://bankverto.com/personal","https://bankverto.com/pricing","https://bankverto.com/security","https://bankverto.com/privacy","https://bankverto.com/terms"]}' \

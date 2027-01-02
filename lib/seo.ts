@@ -4,7 +4,7 @@ export const PUBLIC_SITE_ORIGIN = "https://bankverto.com";
 export const PUBLIC_OG_IMAGE = `${PUBLIC_SITE_ORIGIN}/og/home.png`;
 export const HOME_TITLE = "AI Bank Statement Converter to Excel, CSV & Tally XML | Bankverto";
 export const HOME_DESCRIPTION =
-  "Convert PDF, scanned, password-protected (up to 25 MB), CSV, Excel, OFX & MT940 bank statements to Excel, CSV, JSON, or TallyPrime XML. Start with 10 free pages/mo.";
+  "Convert PDF, scanned, password-protected (25 MB), CSV, Excel, OFX & MT940 statements to Excel, CSV, JSON or TallyPrime XML. Start: 10 free pages/mo.";
 const SOCIAL_ALT = HOME_TITLE;
 
 const canonicalBrand = (value: string) => value.replace(/\bBankVerto\b/g, "Bankverto");
@@ -56,7 +56,7 @@ export const caMetadata = publicPageMetadata({
   path: "/ca",
   title: "CA Bank Statement Converter for TallyPrime XML | Bankverto",
   description:
-    "Client bank statement processing for Chartered Accountants. Map multi-bank accounts, split GST/TDS vouchers (CA Practice+), pair Contras across linked accounts & export TallyPrime XML.",
+    "CA bank statement processing: multi-bank mapping, GST/TDS splits & Contra pairing (CA Practice+), and TallyPrime XML export. 10 free pages/mo.",
   ogImage: `${PUBLIC_SITE_ORIGIN}/og/ca.png`,
   ogAlt: "CA Bank Statement Converter for TallyPrime XML | Bankverto",
 });
@@ -65,7 +65,7 @@ export const personalMetadata = publicPageMetadata({
   path: "/personal",
   title: "Personal Finance & Bank Statement Analyzer | Bankverto",
   description:
-    "Turn cryptic UPI, NEFT, IMPS & NACH bank statements into plain-English merchant names, isolated account balances, and recurring subscription tracking. 10 free pages/mo.",
+    "Turn UPI, NEFT, IMPS & NACH statements into plain-English merchant names, balance-checked ledgers & subscription tracking. 10 free pages/mo.",
   ogImage: `${PUBLIC_SITE_ORIGIN}/og/personal.png`,
   ogAlt: "Personal Finance & Bank Statement Analyzer | Bankverto",
 });
