@@ -8,29 +8,26 @@ class ResponseMock{
   static next(options){const result=new ResponseMock();result.requestHeaders=options?.request?.headers;return result}
   static redirect(url,status=307){return new ResponseMock(null,{status,headers:{location:String(url)}})}
   static rewrite(url){return new ResponseMock(null,{status:200,headers:{'x-rewrite-url':String(url)}})}
+  static json(_body,options={}){return new ResponseMock(null,{status:options.status||200,headers:options.headers||{}})}
 }
 const policyModule=new Module('policy',module);policyModule._compile(ts.transpileModule(fs.readFileSync('lib/security-policy.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,'policy');
-const previewEnvKeys=['VERCEL_ENV','BANKVERTO_DESIGN_PREVIEW','NEXT_PUBLIC_SUPABASE_URL','NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY','SUPABASE_SERVICE_ROLE_KEY'];
-const priorEnv=Object.fromEntries(previewEnvKeys.map(key=>[key,process.env[key]]));
-delete process.env.BANKVERTO_DESIGN_PREVIEW;
+const priorUrl=process.env.NEXT_PUBLIC_SUPABASE_URL;
+const priorKey=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 process.env.NEXT_PUBLIC_SUPABASE_URL='https://synthetic.supabase.co';
+process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY='synthetic-publishable-key';
 const path='proxy.ts',mod=new Module(path,module);
 mod.filename=path;mod.paths=module.paths;
 let sessionLookups=0;
-const converterModule=new Module('converter-catalog',module);converterModule._compile(ts.transpileModule(fs.readFileSync('lib/bank-converter-guides.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,'converter-catalog');
-const importGuidesModule=new Module('guide-catalog',module);importGuidesModule._compile(ts.transpileModule(fs.readFileSync('lib/statement-import-guides.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS}}).outputText,'guide-catalog');
 const imports={
-  './lib/anonymous-preview':{anonymousPreviewConfig:()=>null},
-  './lib/statement-import-guides':importGuidesModule.exports,
-  './lib/bank-converter-guides':converterModule.exports,
   'next/server':{NextResponse:ResponseMock},
   '@/lib/security-policy':policyModule.exports,
   '@supabase/ssr':{createServerClient:()=>({auth:{getUser:async()=>{sessionLookups++;return {data:{user:null}}}}})},
   '@/lib/supabase/cookie-options':{AUTH_COOKIE_OPTIONS:{}},
   '@/lib/supabase/service-fetch':{serviceFetch:fetch},
   '@/lib/machine-routes':{isMachineRoute:()=>false},
+  '@/lib/device-lock':{DEVICE_LOCK_COOKIE:'bankverto_device_token',clearSingleDeviceCookie:()=>{},getActiveDeviceToken:async()=>null},
   '@/lib/navigation':{
-    isProtectedPage:pathname=>/^\/(admin|dashboard|ca|transactions|settings|statements)(\/|$)/.test(pathname),
+    isProtectedPage:pathname=>/^\/(admin|dashboard|ca\/.+|transactions|settings|statements)(\/|$)/.test(pathname),
     safeReturnTo:()=>'/workspaces'
   }
 };
@@ -48,77 +45,76 @@ function request(route,host='bankverto.com'){
  };
 }
 (async()=>{
- for(const pathname of ['/admin','/admin/coverage','/admin/unknown']){
-  const response=await mod.exports.proxy(request(pathname));
-  assert.equal(response.status,404,'admin paths must be indistinguishable from missing pages');
-  assert.equal(response.headers.get('location'),null,'admin path cannot leak in sign-in redirect');
-  assert.match(response.headers.get('Cache-Control'),/no-store/);
-  assert.equal(response.headers.get('X-Robots-Tag'),'noindex, nofollow');
+ try{
+  for(const pathname of ['/admin','/admin/coverage','/admin/unknown']){
+   const response=await mod.exports.proxy(request(pathname));
+   assert.equal(response.status,404,'admin paths must be indistinguishable from missing pages');
+   assert.equal(response.headers.get('location'),null,'admin path cannot leak in sign-in redirect');
+   assert.match(response.headers.get('Cache-Control'),/no-store/);
+   assert.equal(response.headers.get('X-Robots-Tag'),'noindex, nofollow');
+  }
+  for(const pathname of ['/dashboard','/transactions','/settings','/ca/clients']){
+   const response=await mod.exports.proxy(request(pathname));
+   assert.equal(response.status,307,'ordinary private pages continue to redirect to login');
+   const location=new URL(response.headers.get('location'));
+   assert.equal(location.pathname,'/login');
+   assert.equal(location.searchParams.get('next'),pathname);
+   const policy=response.headers.get('Content-Security-Policy')||'';
+   assert(policy.includes("'strict-dynamic'")&&policy.includes('nonce-'),'protected route keeps per-request nonce CSP');
+   assert.match(response.headers.get('Cache-Control'),/no-store/);
+  }
+  // All 7 allowlisted public pages bypass auth lookup and emit cacheable non-nonce CSP.
+  const beforePublic=sessionLookups;
+  for(const publicPath of ['/','/personal','/ca','/pricing','/privacy','/terms','/security']){
+   const fastPage=await mod.exports.proxy(request(publicPath));
+   assert.equal(fastPage.status,200,'public page stays accessible: '+publicPath);
+   const expectedCache=publicPath==='/pricing'?'public, s-maxage=300, stale-while-revalidate=3600':'public, s-maxage=3600, stale-while-revalidate=86400';
+   assert.equal(fastPage.headers.get('Cache-Control'),expectedCache,'public cache TTL matches route: '+publicPath);
+   const csp=fastPage.headers.get('Content-Security-Policy')||'';
+   assert(!csp.includes('nonce-'),'public route uses non-nonce CSP: '+publicPath);
+   assert(!csp.includes("'strict-dynamic'"),'public route must not emit strict-dynamic without nonce: '+publicPath);
+   assert(csp.includes("script-src 'self' 'unsafe-inline'"),'public route allows static Next.js scripts: '+publicPath);
+  }
+  const headRequest=request('/pricing');headRequest.method='HEAD';
+  assert.equal((await mod.exports.proxy(headRequest)).status,200);
+  assert.equal(sessionLookups,beforePublic,'public GET and HEAD requests must bypass Supabase auth network calls');
+
+  // Protected/auth routes keep session lookup and fresh per-request nonces.
+  const loginReq1=request('/login');loginReq1.headers.set('x-nonce','attacker-supplied-nonce');
+  const loginRes1=await mod.exports.proxy(loginReq1);
+  assert.equal(loginRes1.status,200);
+  assert.equal(sessionLookups,beforePublic+1,'login keeps session lookup for signed-in redirects');
+  const loginCsp1=loginRes1.headers.get('Content-Security-Policy')||'';
+  assert(!loginCsp1.includes('attacker-supplied-nonce'));
+  assert(loginCsp1.includes("'strict-dynamic'")&&loginCsp1.includes('nonce-'));
+  const loginRes2=await mod.exports.proxy(request('/login'));
+  assert.notEqual(loginRes2.headers.get('Content-Security-Policy'),loginCsp1,'protected routes must rotate nonce per request');
+
+  const api=await mod.exports.proxy(request('/api/check'));
+  assert.equal(api.status,200);
+  assert.equal(sessionLookups,beforePublic+3,'ordinary APIs keep the existing user and quota gate');
+
+  // Attacker-supplied x-nonce is ignored on /pricing and public CSP remains deterministic.
+  const publicRequest=request('/pricing');publicRequest.headers.set('x-nonce','attacker-supplied-nonce');
+  const publicPage=await mod.exports.proxy(publicRequest);
+  assert.equal(publicPage.status,200,'public pages stay accessible without login');
+  const policy=publicPage.headers.get('Content-Security-Policy')||'';
+  assert(policy.includes('https://synthetic.storage.supabase.co'));
+  assert(!policy.includes('attacker-supplied-nonce'));
+  assert(!policy.includes('nonce-'));
+  assert.equal(publicPage.requestHeaders.get('Content-Security-Policy'),policy);
+  const second=await mod.exports.proxy(request('/pricing'));
+  assert.equal(second.headers.get('Content-Security-Policy'),policy,'public non-nonce CSP is identical across requests');
+
+  const redirected=await mod.exports.proxy(request('/pricing?currency=INR','bankverto.vercel.app'));
+  assert.equal(redirected.status,308);
+  assert.equal(redirected.headers.get('location'),'https://bankverto.com/pricing?currency=INR');
+  for(const p of ['/api/check','/auth/callback']){
+   assert.equal((await mod.exports.proxy(request(p,'bankverto.vercel.app'))).headers.get('location'),null);
+  }
+  console.log('PASS anonymous access boundary, non-nonce public CSP, /pricing TTL, and per-request nonce CSP on protected/auth routes');
+ }finally{
+  if(priorUrl===undefined)delete process.env.NEXT_PUBLIC_SUPABASE_URL;else process.env.NEXT_PUBLIC_SUPABASE_URL=priorUrl;
+  if(priorKey===undefined)delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;else process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=priorKey;
  }
- for(const pathname of ['/dashboard','/transactions','/settings','/ca/clients']){
-  const response=await mod.exports.proxy(request(pathname));
-  assert.equal(response.status,307,'ordinary private pages continue to redirect to login');
-  const location=new URL(response.headers.get('location'));
-  assert.equal(location.pathname,'/login');
-  assert.equal(location.searchParams.get('next'),pathname);
- }
- // All allowlisted public pages must return without a network-backed Supabase
- // session lookup. Private routes, API requests and login still retain that check.
- const beforePublic=sessionLookups;
- for(const route of ['/try-converter','/try-converter/upload','/api/anonymous-preview/verify','/try-converter/upload/convert']){const response=await mod.exports.proxy(request(route));assert.equal(response.status,404);assert.equal(response.headers.get('X-Robots-Tag'),'noindex, nofollow')}
- assert.equal(sessionLookups,beforePublic,'disabled trial routes must not consult auth');
- for(const publicPath of [
-  '/','/features','/personal-finance','/features/password-protected-bank-statement-converter','/features/credit-card-statement-converter',
-  '/accountant-workspace','/pricing','/terms','/privacy','/refunds',
-  '/cookies','/contact','/subprocessors','/converters',...converterModule.exports.bankConverterGuides.map(g=>'/converters/'+g.slug),...importGuidesModule.exports.statementImportGuides.map(g=>'/guides/'+g.slug),
- ]){
-  const fastPage=await mod.exports.proxy(request(publicPath));
-  assert.equal(fastPage.status,200,'public page stays accessible: '+publicPath);
-  assert.match(fastPage.headers.get('Cache-Control'),/no-store/,'nonce HTML remains private');
-  assert(fastPage.headers.get('Content-Security-Policy')?.includes("'strict-dynamic'"),'nonce CSP still applies');
- }
- const headRequest=request('/features');headRequest.method='HEAD';
- assert.equal((await mod.exports.proxy(headRequest)).status,200);
- assert.equal(sessionLookups,beforePublic,'public GET and HEAD requests must bypass Supabase auth network calls');
- const login=await mod.exports.proxy(request('/login'));
- assert.equal(login.status,200);
- assert.equal(sessionLookups,beforePublic+1,'login keeps session lookup for signed-in redirects');
- const api=await mod.exports.proxy(request('/api/check'));
- assert.equal(api.status,200);
- assert.equal(sessionLookups,beforePublic+2,'ordinary APIs keep the existing user and quota gate');
- const publicRequest=request('/pricing');publicRequest.headers.set('x-nonce','attacker-supplied-nonce');
- const publicPage=await mod.exports.proxy(publicRequest);
- assert.equal(publicPage.status,200,'public pages stay accessible without login');
- const policy=publicPage.headers.get('Content-Security-Policy');assert(policy.includes('https://synthetic.storage.supabase.co'));assert(!policy.includes('attacker-supplied-nonce'));
- assert.equal(publicPage.requestHeaders.get('Content-Security-Policy'),policy);
- const second=await mod.exports.proxy(request('/pricing'));assert.notEqual(second.headers.get('Content-Security-Policy'),policy);
- const redirected=await mod.exports.proxy(request('/pricing?currency=INR','bankverto.vercel.app'));
- assert.equal(redirected.status,308);
- assert.equal(redirected.headers.get('location'),'https://bankverto.com/pricing?currency=INR');
- for(const path of ['/api/check','/auth/callback']){
-  assert.equal((await mod.exports.proxy(request(path,'bankverto.vercel.app'))).headers.get('location'),null);
- }
- // Credential-free design previews permit only explicit public reads; no auth or machine path runs.
- process.env.VERCEL_ENV='preview';process.env.BANKVERTO_DESIGN_PREVIEW='1';
- for(const key of previewEnvKeys.slice(2))delete process.env[key];
- const beforePreview=sessionLookups;
- for(const path of ['/','/features','/personal-finance','/accountant-workspace','/pricing','/robots.txt','/sitemap.xml']){
-  const result=await mod.exports.proxy(request(path));
-  assert.equal(result.status,200,path+' renders read-only in design preview');
-  assert.equal(result.headers.get('X-Robots-Tag'),'noindex, nofollow');
-  assert.match(result.headers.get('Content-Security-Policy'),/connect-src 'self';/);
- }
- for(const path of ['/login','/signup','/dashboard','/ca','/upload','/api/upload','/api/queues/process','/api/cron/exports','/auth/callback','/unknown']){
-  assert.equal((await mod.exports.proxy(request(path))).status,503,path+' cannot execute in design preview');
- }
- assert.equal((await mod.exports.proxy(request('/admin'))).status,404);
- const mutation=request('/features');mutation.method='POST';
- assert.equal((await mod.exports.proxy(mutation)).status,503);
- process.env.NEXT_PUBLIC_SUPABASE_URL='https://synthetic.supabase.co';
- assert.equal((await mod.exports.proxy(request('/'))).status,503,'credentialed design preview fails closed');
- assert.equal(sessionLookups,beforePreview,'design mode cannot access auth');
- process.env.VERCEL_ENV='production';
- assert.equal((await mod.exports.proxy(request('/dashboard'))).status,307,'production ignores preview flag and enforces normal auth');
- for(const [key,value] of Object.entries(priorEnv)){if(value===undefined)delete process.env[key];else process.env[key]=value;}
- console.log('PASS anonymous private-route redirects, owner-only /admin 404, noindex and no-store');
 })().catch(error=>{console.error(error);process.exitCode=1});

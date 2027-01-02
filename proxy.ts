@@ -78,10 +78,14 @@ export async function proxy(request: NextRequest) {
     publicHeaders.delete("x-nonce");
     publicHeaders.set("Content-Security-Policy", publicPolicy);
     const response = await handleRequest(request, publicHeaders, supabaseUrl, supabasePublishableKey);
+    const cacheHeader =
+      path === "/pricing"
+        ? "public, s-maxage=300, stale-while-revalidate=3600"
+        : "public, s-maxage=3600, stale-while-revalidate=86400";
     response.headers.set("Content-Security-Policy", publicPolicy);
-    response.headers.set("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
-    response.headers.set("CDN-Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
-    response.headers.set("Vercel-CDN-Cache-Control", "public, s-maxage=3600, stale-while-revalidate=86400");
+    response.headers.set("Cache-Control", cacheHeader);
+    response.headers.set("CDN-Cache-Control", cacheHeader);
+    response.headers.set("Vercel-CDN-Cache-Control", cacheHeader);
     if (request.nextUrl.hostname.endsWith(".vercel.app")) {
       response.headers.set("X-Robots-Tag", "noindex, nofollow");
     }

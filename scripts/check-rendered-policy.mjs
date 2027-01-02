@@ -45,7 +45,8 @@ try{
   assert(policy.includes("script-src 'self' 'unsafe-inline'"),path+' public route must allow self/unsafe-inline for static Next.js scripts');
   assert(policy.includes(storage.origin),path+' must include storage origin');
   const cacheControl=response.headers.get('Cache-Control')||'';
-  assert(cacheControl.includes('public')&&cacheControl.includes('s-maxage='),path+' public route must emit cacheable headers');
+  const expectedCache=path==='/pricing'?'s-maxage=300, stale-while-revalidate=3600':'s-maxage=3600, stale-while-revalidate=86400';
+  assert(cacheControl.includes('public')&&cacheControl.includes(expectedCache),path+' public route must emit expected cache TTL ('+expectedCache+')');
   assert(response.headers.get('Strict-Transport-Security')?.includes('includeSubDomains'));
   await response.text();
   responses++;
