@@ -453,7 +453,7 @@ export const CAClientLedgerSection = memo(function CAClientLedgerSection({
               ["needs_review", `Needs Review`],
               ["all", `All (${allCount.toLocaleString("en-IN")})`],
               ["flagged", `Flagged (${flaggedLabel})`],
-              ["invoices", `Invoices (${invoiceCount.toLocaleString("en-IN")})`],
+              ...(invoiceCount > 0 ? [["invoices", `Invoices (${invoiceCount.toLocaleString("en-IN")})`] as const] : []),
             ] as const
           ).map(([id, label]) => (
             <button
@@ -551,7 +551,7 @@ export const CAClientLedgerSection = memo(function CAClientLedgerSection({
       {tab === "invoices" ? (
         <div className="ca-table-pad">
           {invoices.length === 0 ? (
-            <p className="ca-helper-sm">No client sales/purchase/GSTR-2B invoices uploaded yet.</p>
+            <p className="ca-helper-sm">No debtor or creditor invoices recorded for this client yet.</p>
           ) : (
             <table className="workspace-ledger-table">
               <thead>

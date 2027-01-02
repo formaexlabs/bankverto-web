@@ -44,5 +44,11 @@ export default async function CAClientWorkspacePage({
   // Same loader as the workspace API: compact summary plus the first page of each list.
   const initialData = await loadClientWorkspace(supabase, workspaceId, client, fyStart);
 
-  return <CAClientWorkspaceClient clientId={clientId} initialData={initialData} />;
+  return (
+    <CAClientWorkspaceClient
+      clientId={clientId}
+      initialData={initialData}
+      canManageBankAccounts={["owner", "admin"].includes(membership.role)}
+    />
+  );
 }

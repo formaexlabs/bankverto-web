@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { formatCurrencyDecimal, sumDecimals } from "@/lib/decimal-format";
 import { type TallyLedger } from "@/lib/tally-ledgers";
 import ConfirmAction from "@/app/components/ConfirmAction";
+import CAClientBankAccountsCard from "./CAClientBankAccountsCard";
 import {
   CAClientEvidenceDrawer,
   CAClientExportModal,
@@ -17,9 +18,11 @@ import {
 export default function CAClientWorkspaceClient({
   clientId,
   initialData,
+  canManageBankAccounts = false,
 }: {
   clientId: string;
   initialData: any;
+  canManageBankAccounts?: boolean;
 }) {
   const router = useRouter();
   const [, startRefreshTransition] = useTransition();
@@ -495,12 +498,24 @@ export default function CAClientWorkspaceClient({
         onStatementDeleted={handleStatementDeleted}
       />
 
+      <CAClientBankAccountsCard
+        clientId={clientId}
+        workspaceId={data.workspaceId}
+        accounts={data.bankAccounts || []}
+        tallyLedgers={tallyLedgers}
+        canManage={canManageBankAccounts}
+        onAccountsChange={(nextAccounts) =>
+          setData((prev: any) => ({ ...prev, bankAccounts: nextAccounts }))
+        }
+      />
+
       {([
         ["transactions", "transactions", transactions.length],
         ["rules", "rules", (data.rules || []).length],
         ["invoices", "invoices", (data.invoices || []).length],
       ] as const).map(([section, label, loaded]) => {
         const total = data.counts?.[section];
+        if (section === "invoices" && loaded === 0) return null;
         if (typeof total !== "number" || loaded >= total) return null;
         return (
           <div key={section} className="status ca-banner-row" role="status">

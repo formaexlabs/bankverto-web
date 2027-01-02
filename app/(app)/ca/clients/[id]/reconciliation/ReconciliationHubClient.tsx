@@ -102,7 +102,7 @@ export default function ReconciliationHubClient({
             {invoices.length === 0 && (
               <tr>
                 <td colSpan={6} className="ca-table-empty-sm">
-                  No invoices uploaded for this client yet.
+                  No debtor or creditor invoices recorded for this client yet.
                 </td>
               </tr>
             )}

@@ -74,7 +74,7 @@ export async function loadClientWorkspaceSummary(s: Db, workspaceId: string, cli
   const [allClients, accounts, bankAccounts, docs, tallyProfile, exportsList, ruleCount, invoiceCount, ledger] = await Promise.all([
     s.from('ca_clients').select('id, name').eq('workspace_id', workspaceId).eq('status', 'active').order('name'),
     s.from('ca_client_accounts').select('*').eq('workspace_id', workspaceId).eq('client_id', clientId).eq('active', true).order('created_at'),
-    s.from('ca_client_bank_accounts').select('id, bank_name, tally_ledger_name').eq('workspace_id', workspaceId).eq('client_id', clientId),
+    s.from('ca_client_bank_accounts').select('id, workspace_id, client_id, bank_name, account_number_last4, ifsc_code, account_type, tally_ledger_name, tally_group, currency, opening_balance, created_at, updated_at').eq('workspace_id', workspaceId).eq('client_id', clientId).order('created_at'),
     clientDocuments(s, clientId),
     s.from('ca_tally_profiles').select('*').eq('workspace_id', workspaceId).eq('client_id', clientId).maybeSingle(),
     s.from('exports').select('id, format, status, created_at, row_count').eq('workspace_id', workspaceId).eq('client_id', clientId).order('created_at', {ascending: false}).limit(10),
